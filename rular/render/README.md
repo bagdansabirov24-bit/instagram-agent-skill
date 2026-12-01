@@ -1,5 +1,6 @@
 # rular/render — «Қазақтың рулары» видео жасау құралдары
 
+0. `make_voice.py <episode_dir> <work_dir>` — барлық кадрдың дауысы (ONLY=0,3 — тек көрсетілген кадрлар). `shots.json`-дағы `tempo`, `fx` (hooves/drums), `zhuz_line` кілттері қолданылады.
 Құбыр (cloud sandbox, Blender/edge-tts қолжетімсіз болған жағдайға арналған):
 1. `voice.py` — Piper (github.com/rhasspy/piper releases: `piper_linux_x86_64.tar.gz`, `v0.0.2/voice-kk-issai-high.tar.gz`), 1-спикер (ISSAI KazakhTTS M1, ер дауыс). Әр кадрға wav + сөз тайминг.
 2. `render_episode.py <episode_dir> <work_dir> [--sample|--frames-only]` — 3D toon кадрлар (`3d/core3d.py` numpy/PIL cel-shading рендерері, `3d/assets.py` ассеттер, `scenes_rular.py` сахналар), субтитр, белгілер (`overlay.py`).

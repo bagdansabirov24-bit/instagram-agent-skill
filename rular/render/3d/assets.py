@@ -348,6 +348,17 @@ CASPIAN = [(46.6, 48.6), (48.0, 47.8), (48.6, 47.0), (49.3, 46.5), (51.2, 47.1),
 SYR = [(68.0, 41.3), (68.2, 42.3), (68.3, 43.3), (67.2, 43.9), (65.5, 44.85), (64.7, 45.1), (64.1, 45.5), (63.0, 45.6),
        (62.1, 45.76), (61.3, 46.0)]
 PLACES = {"Қазалы": (62.1, 45.76), "Ырғыз": (61.25, 48.6), "Ақтөбе": (57.2, 50.3), "Қармақшы": (64.1, 45.5)}
+# Approximate river courses / lakes (stylised; lon, lat)
+RIVERS = {
+    "Сырдария": SYR,
+    "Ертіс": [(84.6, 47.9), (83.6, 49.0), (82.6, 49.95), (81.2, 50.4), (80.25, 50.4), (78.9, 51.3), (77.8, 51.9), (76.95, 52.3), (75.9, 53.0), (75.2, 53.6), (74.6, 54.0)],
+    "Есіл": [(73.4, 50.9), (72.3, 51.1), (71.43, 51.17), (70.0, 51.5), (68.3, 51.4), (66.9, 51.0), (66.3, 51.4), (66.9, 52.4), (67.8, 53.5), (68.7, 54.4), (69.15, 54.87)],
+    "Нұра": [(74.2, 49.4), (73.5, 49.7), (72.95, 50.05), (72.0, 50.2), (71.0, 50.4), (70.0, 50.4), (69.2, 50.4)],
+    "Торғай": [(65.6, 50.0), (64.8, 49.7), (64.0, 49.3), (63.3, 48.8), (62.7, 48.3), (62.3, 48.0)],
+}
+BALKHASH = [(73.6, 46.5), (74.6, 46.85), (75.8, 46.75), (77.2, 46.45), (78.6, 46.75), (79.3, 46.5), (78.6, 46.2), (77.0, 46.1), (75.6, 46.4), (74.4, 46.25), (73.8, 46.0)]
+SARYARKA = [(63.2, 49.6), (64.6, 52.2), (66.6, 53.9), (69.3, 54.9), (71.0, 54.6), (73.6, 53.8), (76.3, 53.6), (78.8, 51.6), (81.8, 50.3), (81.2, 48.6), (78.5, 47.2), (76.0, 47.1), (73.4, 46.9), (70.0, 47.6), (66.0, 48.3), (64.0, 48.6)]
+SYR_AREA = [(60.8, 46.2), (61.0, 47.6), (61.6, 49.2), (63.0, 49.4), (64.2, 48.3), (65.3, 46.4), (65.6, 45.0), (64.3, 44.9), (62.6, 45.3), (61.4, 45.7)]
 K = 0.5
 
 
@@ -359,7 +370,7 @@ def lls(pts):
     return [ll(*p) for p in pts]
 
 
-def kz_map(t=0.0, highlight=0.0):
+def kz_map(t=0.0, highlight=0.0, area=None, rivers=("Сырдария",), lakes=(), river_glow=0.0):
     P = []
     P.append(extrude(lls(KZ), 0.35, (222, 182, 110), (150, 104, 56)))
     P.append(extrude(lls(ARAL), 0.38, WATER, WATER))
@@ -368,18 +379,22 @@ def kz_map(t=0.0, highlight=0.0):
     casp = extrude(lls(CASPIAN), 0.02, (70, 130, 186), (70, 130, 186), outline=False)
     casp.shade = "flat"; casp.layer = 0
     P.append(casp)
-    # Syr Darya ribbon
-    pts = [np.array([x, 0.37, z]) for x, z in lls(SYR)]
-    for a, b in zip(pts[:-1], pts[1:]):
+    for lk in lakes:
+        m = extrude(lls(lk), 0.38, WATER, WATER); m.shade = "flat"; m.layer = 2
+        P.append(m)
+    # river ribbons
+    for rv in rivers:
+      pts = [np.array([x, 0.37 + 0.07 * (highlight > 0), z]) for x, z in lls(RIVERS[rv])]
+      for a, b in zip(pts[:-1], pts[1:]):
         d = b - a; nrm = np.array([-d[2], 0, d[0]]); nrm /= np.linalg.norm(nrm) + 1e-9
-        w = 0.07
+        w = 0.07 + 0.04 * river_glow
         V = [a - nrm * w, b - nrm * w, b + nrm * w, a + nrm * w]
-        P.append(Mesh(V, [(0, 1, 2), (0, 2, 3)], (60, 130, 200), shade="flat", outline=False, double=True, layer=3))
+        P.append(Mesh(V, [(0, 1, 2), (0, 2, 3)], tuple(int(c + (k - c) * river_glow) for c, k in zip((60, 130, 200), (120, 200, 255))), shade="flat", outline=False, double=True, layer=3))
     if highlight > 0:
         # lower Syr Darya / Kazaly / Irgiz area glow (approximate historic area, not a precise border)
-        area = [(60.8, 46.2), (61.0, 47.6), (61.6, 49.2), (63.0, 49.4), (64.2, 48.3), (65.3, 46.4), (65.6, 45.0), (64.3, 44.9), (62.6, 45.3), (61.4, 45.7)]
+        area = SYR_AREA if area is None else area
         h = 0.36 + 0.06 * highlight
-        m = extrude(lls(area), h - 0.35, (250, 214, 120), (226, 170, 70), outline=False).move((0, 0.35, 0))
+        m = extrude(lls(area), h - 0.35, (246, 176, 70) if area is not SYR_AREA else (250, 214, 120), (226, 150, 60), outline=False).move((0, 0.35, 0))
         m.shade = "flat"; m.layer = 2
         P.append(m)
     return [p for p in P if len(p.F)]

@@ -258,3 +258,251 @@ SCENES = {
     "rider_barlybai": rider_barlybai, "rider_toganas": rider_toganas, "fortress_1845": fortress_1845,
     "yurt_question": yurt_question, "end_subscribe": end_subscribe,
 }
+
+
+# ================================================================== generic, parameterised scenes (episode 2+)
+# Parameters come from the shot dict in shots.json (ctx["shot"]).
+NIGHT = Look(sky_top=(14, 20, 44), sky_bot=(70, 60, 96), ground_near=(60, 54, 70), ground_far=(80, 70, 92),
+             fog=(70, 62, 96), fog_start=30, fog_end=160, light=(-0.5, 0.5, 0.6), key=(0.75, 0.75, 1.0), fill=(0.35, 0.3, 0.5), sun=(0.6, 0.25, -1))
+
+
+def _fade(T, t0, speed=3.0):
+    return min(1, max(0, (T - t0) * speed))
+
+
+def tree_fan(ctx):
+    """Root node with a fan of children; shot: root, children, hl, first_at."""
+    sh, T = ctx["shot"], ctx["t"]
+    root = A.TreeNode(sh["root"], (0, 0.6, 0), appear=-1, r=0.6, color=A.GOLD)
+    nodes = [root]
+    kids = sh["children"]; n = len(kids)
+    t_first = word_time(ctx, sh.get("first_at", kids[0]), 0.8) - 0.3
+    for i, nm in enumerate(kids):
+        ang = -1.15 + 2.3 * i / max(n - 1, 1)
+        pos = (math.sin(ang) * 4.4, 0.6 + math.cos(ang) * 4.4, 0.3 * (i % 2))
+        ap = t_first if nm == sh.get("hl") else t_first + 0.35 + 0.18 * i
+        nodes.append(A.TreeNode(nm, pos, root, appear=ap, r=0.45, hl=(nm == sh.get("hl"))))
+    ms = A.tree_meshes(nodes, T) + _ground_disc() + A.mountains(seed=4)
+    hln = next((x for x in nodes if x.hl), nodes[1])
+    if ctx["k"] == 0:
+        ang = lerp(-0.45, 0.2, ease(ctx["p"]))
+        cam = Camera(orbit((0, 3.0, 0), 22.0, float(ang), 1.2), (0, 3.2, 0), 46)
+    else:
+        eye = lerp(orbit((0, 3.0, 0), 22.0, 0.2, 1.2), hln.pos + np.array([2.5, 0.8, 11.5]), ease(ctx["p"]))
+        cam = Camera(eye, lerp((0, 3.0, 0), hln.pos, ease(ctx["p"])), 46)
+    def off(nd):
+        if nd.parent is None:
+            return np.array([0, -1.1, 0])
+        d = nd.pos - nd.parent.pos; d[2] = 0
+        return d / (np.linalg.norm(d) + 1e-9) * 1.15
+    labels = [(nd.name, nd.pos + off(nd), _fade(T, nd.appear + 0.3), nd.hl) for nd in nodes]
+    return dict(meshes=ms, cam=cam, look=DAY, labels=labels)
+
+
+def banner_word(ctx):
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.banner(T, (0, 0, 0), s=1.0) + A.yurt((-6, 0, -9), 1.2, 0.4) + A.yurt((5, 0, -14), 1.1, -0.3)
+    ms += A.mountains(seed=8) + A.grass_tufts(seed=9, n=50)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = lerp((-3.0, 0.6, 11.5), (1.5, 1.2, 8.0), p)
+        tgt = lerp((0.6, 3.2, 0), (1.2, 4.6, 0), p)
+    else:
+        eye = lerp((1.5, 1.2, 8.0), (3.0, 2.4, 6.4), p)
+        tgt = (1.3, 5.0, 0)
+    cam = Camera(eye, tgt, 46)
+    labels = [(sh["word"], np.array([1.4, 5.3, 0.3]), _fade(T, word_time(ctx, sh["needle"]) - 0.2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def tree_two(ctx):
+    sh, T = ctx["shot"], ctx["t"]
+    root = A.TreeNode(sh["root"], (0, 0.6, 0), appear=-1, r=0.65, color=A.GOLD, hl=True)
+    a = A.TreeNode(sh["children"][0], (-2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][0], 2) - 0.35, r=0.55)
+    b = A.TreeNode(sh["children"][1], (2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][1], 3) - 0.35, r=0.55)
+    nodes = [root, a, b]
+    ms = A.tree_meshes(nodes, T) + _ground_disc() + A.mountains(seed=5)
+    p = ease(ctx["p"])
+    y = lerp(1.2, 3.4, p)
+    cam = Camera((lerp(-2.5, 1.5, p), float(y) + 1.4, 21.0 - 2.0 * p), (0, float(y) + 0.4, 0), 44)
+    labels = [(nd.name, nd.pos + np.array([0, 1.0 if nd.parent else -1.2, 0]), _fade(T, nd.appear + 0.3), nd.hl) for nd in nodes]
+    return dict(meshes=ms, cam=cam, look=DAY, labels=labels)
+
+
+def tree_branches(ctx):
+    """Two sub-trees; camera dollies from branch A (sub-shot 0) to branch B (sub-shot 1)."""
+    sh, T = ctx["shot"], ctx["t"]
+    root = A.TreeNode("", (0, -1.4, 0), appear=-1, r=0.0001, color=A.GOLD)
+    nodes = []
+    for side, (name, kids) in zip((-1, 1), (sh["a"], sh["b"])):
+        cx = side * 5.0
+        ap = word_time(ctx, name, 0) - 0.4
+        par = A.TreeNode(name, (cx, 0.6, 0), root, appear=min(ap, 0.2) if side < 0 else ap, r=0.6, color=A.GOLD)
+        nodes.append(par)
+        n = len(kids)
+        for i, nm in enumerate(kids):
+            ang = -0.95 + 1.9 * i / max(n - 1, 1)
+            pos = (cx + math.sin(ang) * 3.6, 0.6 + math.cos(ang) * 3.8, 0.3 * (i % 2))
+            nodes.append(A.TreeNode(nm, pos, par, appear=word_time(ctx, nm, ap + 1 + i * 0.5) - 0.35, r=0.42))
+    ms = A.tree_meshes(nodes, T) + [cylinder(13, 13, 0.2, (176, 132, 80), n=32, layer=0, outline=False).move((0, -0.2, 0))] + A.mountains(seed=6)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cx = lerp(-6.5, -5.0, p)
+        cam = Camera((float(cx) - 1.5, 3.6, 17.5 - 1.5 * p), (float(cx), 2.8, 0), 46)
+    else:
+        cx = lerp(-5.0, 5.0, p)
+        cam = Camera((float(cx) + 1.2, 3.6 + 0.8 * p, 16.0 + 3.0 * p), (float(cx), 2.8, 0), 46)
+    def off(nd):
+        if nd.parent is None or nd.parent.name == "":
+            return np.array([0, -1.1, 0])
+        d = nd.pos - nd.parent.pos; d[2] = 0
+        return d / (np.linalg.norm(d) + 1e-9) * 1.1
+    labels = [(nd.name, nd.pos + off(nd), _fade(T, nd.appear + 0.3), nd.parent is not None and nd.parent.name == "") for nd in nodes]
+    return dict(meshes=ms, cam=cam, look=DAY, labels=labels)
+
+
+def rider_bi(ctx):
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.horseman(T, (0, 0, 0), heading=0.4, gallop=0.1, robe=A.BLUE_D, flag=False)
+    ms += A.yurt((-5.5, 0, -6), 1.2, 0.3) + A.yurt((4.5, 0, -9), 1.0, -0.4) + A.yurt((-1, 0, -13), 1.0, 0.1)
+    ms += A.banner(T, (2.6, 0, -2.5), 0.6) + A.mountains(seed=17) + A.grass_tufts(seed=18, n=45)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = orbit((0, 2.0, 0), lerp(16.0, 12.0, p), float(lerp(-0.9, -0.4, p)), lerp(4.5, 1.5, p))
+    else:
+        eye = orbit((0, 2.0, 0), lerp(12.0, 9.5, p), float(lerp(-0.4, 0.25, p)), 0.6)
+    cam = Camera(eye, (0.2, 2.3, 0), 44)
+    labels = [(sh["label"], np.array([0.2, 4.4, 0]), _fade(T, word_time(ctx, sh["needle"], ctx["dur"] - 2) - 0.2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def migration(ctx):
+    """Caravan of riders moving away over the steppe (legend) — wide crane shot then tracking."""
+    T = ctx["t"]
+    ms = A.mountains(seed=27, base_h=17) + A.hills(seed=28) + A.grass_tufts(seed=29, n=60, area=(-20, 20, -25, 6))
+    for i in range(6):
+        ms += A.horseman(T * 0.7 + i * 0.29, (-6 + T * 1.1 + (i % 3) * 2.6, 0, -2 - i * 1.5), heading=-0.5, gallop=0.35, s=0.85,
+                         robe=[A.RED, A.BLUE_D, A.BROWN, A.RED_D, A.BLUE_D, A.RED][i], flag=(i in (0, 3)))
+    x = -6 + T * 1.1
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera((x - 4 + 2 * p, lerp(8.0, 3.0, p), 12.0), (x + 1, 1.0, -5), 44)
+    else:
+        cam = Camera((x - 1 + 2 * p, 1.6, 7.0), (x + 2, 1.8, -6), 44)
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=[])
+
+
+def city_old(ctx):
+    sh = ctx["shot"]
+    p = ease(ctx["p"])
+    ms = A.fortress((0, 0, -4), 1.1) + A.mountains(seed=35, base_h=15) + A.grass_tufts(seed=36, n=40, area=(-18, 18, 0, 14))
+    ms += A.yurt((-8, 0, 5), 1.0, 0.3) + A.yurt((8, 0, 6), 1.0, -0.2)
+    if ctx["k"] == 0:
+        eye = orbit((0, 2.0, -4), lerp(26.0, 20.0, p), float(lerp(0.6, 0.15, p)), lerp(10.0, 4.0, p))
+    else:
+        eye = orbit((0, 2.0, -4), lerp(20.0, 17.0, p), float(lerp(0.15, -0.35, p)), 4.0)
+    cam = Camera(eye, (0, 3.0, -4), 46)
+    labels = [(sh["label"], np.array([0, 8.0, -4]), min(1, ctx["t"] * 2), False)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def map_region(ctx):
+    """Saryarka: highlighted region, rivers light up as they are named, Balkhash."""
+    T = ctx["t"]
+    hl = _fade(T, word_time(ctx, ctx["shot"].get("needle", "Сарыарқа"), 1) - 0.2, 1.5)
+    rnames = ["Ертіс", "Нұра", "Есіл", "Торғай"]
+    lit = [r for r in rnames if T > word_time(ctx, r, 99) - 0.25]
+    glow = 0.0
+    ms = A.kz_map(T, hl, area=A.SARYARKA, rivers=tuple(r for r in rnames if r not in lit) + ("Сырдария",), lakes=(A.BALKHASH,))
+    if lit:
+        ms += [m for m in A.kz_map(T, 0, rivers=tuple(lit), river_glow=1.0)[3:]]
+    labels = []
+    anchor = {"Ертіс": (77.6, 52.0), "Нұра": (71.8, 50.25), "Есіл": (68.8, 51.6), "Торғай": (64.2, 49.3)}
+    for r in rnames:
+        a = _fade(T, word_time(ctx, r, 99) - 0.2)
+        if a > 0:
+            x, z = A.ll(*anchor[r])
+            labels.append((r, np.array([x, 0.9, z]), a, False))
+    tb = word_time(ctx, "Балқаш", 99)
+    if T > tb - 0.2:
+        x, z = A.ll(75.5, 46.4)
+        labels.append(("Балқаш", np.array([x, 0.8, z]), _fade(T, tb - 0.2), False))
+    if hl > 0:
+        x, z = A.ll(73.5, 48.0)
+        labels.append(("САРЫАРҚА", np.array([x, 1.2, z]), hl, True))
+    p = ease(ctx["p"])
+    c = np.array([*A.ll(72.0, 50.2)])
+    if ctx["k"] == 0:
+        eye = lerp((c[0] - 6.0, 14.0, c[1] + 12.0), (c[0] - 2.5, 10.0, c[1] + 9.0), p)
+        cam = Camera(eye, lerp((c[0] - 3.0, 0, c[1]), (c[0], 0, c[1] + 0.3), p), 45)
+    else:
+        eye = lerp((c[0] - 2.5, 10.0, c[1] + 9.0), (c[0] + 2.5, 8.5, c[1] + 8.0), p)
+        cam = Camera(eye, (c[0] + 0.5, 0, c[1] + 0.6), 45)
+    return dict(meshes=ms, cam=cam, look=NIGHTMAP, labels=labels)
+
+
+def rider_batyr(ctx):
+    sh, T = ctx["shot"], ctx["t"]
+    if ctx["k"] == 0:
+        ms = A.horseman(T, (0, 0, 0), heading=-0.3, gallop=0.15, flag=True)
+        ms += A.yurt((-5, 0, -6), 1.1, 0.3) + A.banner(T, (-2.8, 0, -3), 0.6) + A.mountains(seed=45) + A.grass_tufts(seed=46, n=45)
+        ang = lerp(0.9, -0.1, ease(ctx["p"]))
+        cam = Camera(orbit((0.3, 2.2, 0), 10.5, float(ang), 0.4), (0.3, 2.4, 0), 44)
+        labels = [(sh["label"], np.array([0.2, 4.3, 0]), _fade(T, word_time(ctx, sh["needle"]) - 0.1), True)]
+        return dict(meshes=ms, cam=cam, look=DAY, labels=labels)
+    t1 = T - ctx["t0"]
+    ms = A.mountains(seed=47, base_h=15) + A.hills(seed=48) + A.grass_tufts(seed=49, n=50, area=(-18, 30, -10, 8))
+    for i in range(4):
+        ms += A.horseman(T + i * 0.31, (-5 + t1 * 3.4 + (i % 2) * 1.5, 0, -i * 1.6), heading=0.0, gallop=1.0, s=0.9,
+                         robe=[A.RED, A.BLUE_D, A.RED_D, A.BROWN][i], flag=(i % 2 == 0))
+    x = -4 + t1 * 3.4
+    p = ease(ctx["p"])
+    cam = Camera(lerp((x + 8, 0.7, 4.0), (x + 5, 1.2, 3.0), p), (x, 2.0, -1.5), 44)
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=[])
+
+
+def yurt_night(ctx):
+    """Evening aul, lit yurt doors — poets' scene; labels from shot['labels'] = [[needle, text], ...]."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.yurt((-2.4, 0, 0), 1.25, 0.2) + A.yurt((3.0, 0, -2.0), 1.05, -0.4) + A.yurt((-7, 0, -7), 1.0, 0.5) + A.yurt((6.5, 0, -9), 0.9, 0.1)
+    ms += A.mountains(seed=51) + A.grass_tufts(seed=52, n=40)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((-4.0, 6.0, 15.0), (-2.5, 2.4, 10.5), p), (-1.0, 1.8, -1), 46)
+    else:
+        cam = Camera(orbit((0.3, 1.8, -1), 10.5, float(lerp(-0.2, 0.45, p)), 0.8), (0.3, 1.9, -1), 46)
+    labels = []
+    pts = [np.array([-2.4, 4.2, 0]), np.array([3.0, 3.8, -2.0])]
+    for (needle, txt), pt in zip(sh["labels"], pts):
+        labels.append((txt, pt, _fade(T, word_time(ctx, needle, 99) - 0.2), needle == sh["labels"][0][0]))
+    return dict(meshes=ms, cam=cam, look=NIGHT, labels=labels,
+                glow=(540, 1000, 420, (255, 190, 110), 0.18))
+
+
+def council(ctx):
+    """Three banners around a great white yurt — the three biys (no portraits). Crane up + orbit."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.yurt((0, 0, -2.5), 1.6, 0.0) + A.mountains(seed=55) + A.grass_tufts(seed=56, n=40)
+    pos = [(-4.2, 0, 1.0), (0, 0, 2.6), (4.2, 0, 1.0)]
+    cols = [A.BLUE_D, A.RED, A.GOLD_D]
+    labels = []
+    for (needle, txt), ps, col in zip(sh["names"], pos, cols):
+        ta = word_time(ctx, needle, 0.5) - 0.25
+        g = min(1, max(0, (T - ta) * 2.5))
+        if g > 0:
+            ms += A.banner(T, ps, 0.5 * (0.4 + 0.6 * g), color=col)
+        labels.append((txt, np.array([ps[0] + 0.5, 3.8, ps[2]]), g, txt == sh.get("hl")))
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = orbit((0, 1.5, 0), lerp(15.0, 13.0, p), float(lerp(-0.6, -0.1, p)), lerp(1.2, 3.0, p))
+    else:
+        eye = orbit((0, 1.5, 0), lerp(13.0, 14.5, p), float(lerp(-0.1, 0.5, p)), lerp(3.0, 6.5, p))
+    cam = Camera(eye, (0, 2.0, 0), 46)
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({
+    "tree_fan": tree_fan, "banner_word": banner_word, "tree_two": tree_two, "tree_branches": tree_branches,
+    "rider_bi": rider_bi, "migration": migration, "city_old": city_old, "map_region": map_region,
+    "rider_batyr": rider_batyr, "yurt_night": yurt_night, "council": council,
+})

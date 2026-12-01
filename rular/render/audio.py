@@ -129,7 +129,9 @@ def whoosh(n, at):
 
 def main():
     work = sys.argv[1]
+    global TEMPO
     plan = json.load(open(os.path.join(work, "plan.json")))
+    TEMPO = plan.get("tempo", TEMPO)
     total = plan["total"]
     n = int(total * SR) + SR
     voice = np.zeros(n)
@@ -150,6 +152,10 @@ def main():
         if sc == "fortress_1845":
             fx += drums(n, a, b)
             fx += hooves(n, a + s["subs"][-1], b) * 0.8
+        if "hooves" in s.get("fx", []):
+            fx += hooves(n, a, b) * 0.8
+        if "drums" in s.get("fx", []):
+            fx += drums(n, a, b)
         fx += whoosh(n, a)
     # ducking: music lower while the voice speaks
     env = np.abs(voice)

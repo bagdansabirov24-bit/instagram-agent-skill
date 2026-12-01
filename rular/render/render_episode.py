@@ -63,9 +63,10 @@ def frame_at(args):
     scene = s["shot"]["scene"]
     ta = min(1.0, (lt + (0.4 if s["i"] == 0 else 0)) / 0.35)
     if scene == "emblem_hook":
-        O.title(img, s["shot"]["title"], 1.0, y=230, size=92, color=O.YELLOW)
+        for j, line in enumerate(s["shot"]["title"].split("\n")):
+            O.title(img, line, 1.0, y=230 + j * 118, size=92, color=O.YELLOW)
     elif scene == "emblem_title":
-        O.title(img, ep["clan"].upper(), ta, y=230, size=120, sub="Кіші жүз · Әлімұлы")
+        O.title(img, ep["clan"].upper(), ta, y=230, size=120, sub=ep.get("zhuz_line", "Кіші жүз · Әлімұлы"))
     elif scene == "yurt_question":
         O.title(img, s["shot"]["title"], ta, y=230, size=84, color=O.YELLOW)
         if k == 1:
@@ -87,8 +88,10 @@ def main():
     mode = sys.argv[3] if len(sys.argv) > 3 else ""
     ep = json.load(open(os.path.join(epdir, "shots.json")))
     timings = json.load(open(os.path.join(work, "vo", "timings.json")))
+    global TEMPO
+    TEMPO = ep.get("tempo", TEMPO)
     shots, total = plan(ep, timings)
-    json.dump(dict(shots=[dict(start=s["start"], len=s["len"], vo_dur=s["vo_dur"], subs=s["subs"], scene=s["shot"]["scene"]) for s in shots], total=total),
+    json.dump(dict(shots=[dict(start=s["start"], len=s["len"], vo_dur=s["vo_dur"], subs=s["subs"], scene=s["shot"]["scene"], fx=s["shot"].get("fx", [])) for s in shots], total=total, tempo=TEMPO),
               open(os.path.join(work, "plan.json"), "w"), indent=1)
     print("total", round(total, 2), "s")
     outdir = os.path.join(work, "frames"); os.makedirs(outdir, exist_ok=True)
