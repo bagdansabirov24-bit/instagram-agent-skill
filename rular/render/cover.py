@@ -11,7 +11,7 @@ import scenes_rular as SC
 
 ep = json.load(open(os.path.join(sys.argv[1], "shots.json")))
 cam = Camera((0.8, 0.2, 15.0), (0, 0.3, 0), 40)
-ms = A.emblem(0, 0.22, base=(0, 0.9, 0)) + A.mountains(seed=2, z0=-70, base_h=16)
+ms = A.emblem(0, 0.22, base=(0, 0.9, 0), tamga=ep.get("tamga")) + A.mountains(seed=2, z0=-70, base_h=16)
 img = render(ms, cam, SC.EMB, 1080, 1920, ss=1.25)
 img = grade(img, 0, glow=(540, 760, 520, (255, 200, 120), 0.4)).convert("RGB")
 O.badge(img, ep["number"])

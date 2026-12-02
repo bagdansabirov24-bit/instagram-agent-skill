@@ -67,9 +67,24 @@ def curl_poly(cx, cy, a, sgn=1, turns=1.35, th=0.16, n=28):
     return [tuple(p) for p in outer] + [tuple(p) for p in inner[::-1]]
 
 
-def emblem(t=0.0, spin=0.0, base=(0, 0, 0)):
-    """Neutral medallion: gold rim, deep-blue field, four gold curls + central rhombus.
+def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
+    """Medallion: gold rim, deep-blue field. tamga=None -> neutral ornament (four curls + rhombus);
+    tamga="circle" -> the clan's confirmed round tamga (дөңгелек) as a raised gold ring.
     Lies in the XY plane facing +z."""
+    if tamga == "circle":
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        N, R = 28, 1.05
+        for i in range(N):
+            a0, a1 = 2 * math.pi * i / N, 2 * math.pi * (i + 1.08) / N
+            m = rod((R * math.cos(a0), R * math.sin(a0), 0.5), (R * math.cos(a1), R * math.sin(a1), 0.5), 0.26, GOLD, n=8)
+            m.layer = 3
+            parts.append(m)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     parts = []
     rim = cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2)
     parts.append(rim)
@@ -100,6 +115,7 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0)):
         m.layer = 3
     out = []
     for p in parts:
+        p.scale(s)
         p.rot("y", spin)
         p.move(base)
         out.append(p)
@@ -356,6 +372,14 @@ RIVERS = {
     "Нұра": [(74.2, 49.4), (73.5, 49.7), (72.95, 50.05), (72.0, 50.2), (71.0, 50.4), (70.0, 50.4), (69.2, 50.4)],
     "Торғай": [(65.6, 50.0), (64.8, 49.7), (64.0, 49.3), (63.3, 48.8), (62.7, 48.3), (62.3, 48.0)],
 }
+RIVERS.update({
+    "Шу": [(76.2, 42.55), (75.3, 42.85), (74.5, 43.05), (73.8, 43.6), (72.6, 44.2), (71.3, 44.6), (70.0, 44.9), (68.8, 45.1)],
+    "Талас": [(72.2, 42.45), (71.4, 42.9), (70.9, 43.3), (70.4, 43.8), (70.0, 44.3)],
+    "Іле": [(80.2, 44.0), (78.6, 43.85), (77.1, 43.9), (76.0, 44.5), (75.2, 45.3), (74.4, 45.9)],
+})
+# Zhetysu + Shu–Talas (approximate historic area of the Dulat, stylised — not a precise border)
+ZHETYSU_AREA = [(67.9, 42.7), (68.7, 41.6), (69.8, 42.0), (71.0, 42.4), (72.8, 42.7), (74.5, 43.0), (76.5, 43.0), (78.5, 43.0),
+                (80.1, 42.4), (80.2, 44.0), (79.6, 45.0), (78.0, 45.5), (76.0, 46.0), (74.5, 45.7), (72.5, 45.2), (70.5, 45.0), (68.6, 44.5), (67.7, 43.6)]
 BALKHASH = [(73.6, 46.5), (74.6, 46.85), (75.8, 46.75), (77.2, 46.45), (78.6, 46.75), (79.3, 46.5), (78.6, 46.2), (77.0, 46.1), (75.6, 46.4), (74.4, 46.25), (73.8, 46.0)]
 SARYARKA = [(63.2, 49.6), (64.6, 52.2), (66.6, 53.9), (69.3, 54.9), (71.0, 54.6), (73.6, 53.8), (76.3, 53.6), (78.8, 51.6), (81.8, 50.3), (81.2, 48.6), (78.5, 47.2), (76.0, 47.1), (73.4, 46.9), (70.0, 47.6), (66.0, 48.3), (64.0, 48.6)]
 SYR_AREA = [(60.8, 46.2), (61.0, 47.6), (61.6, 49.2), (63.0, 49.4), (64.2, 48.3), (65.3, 46.4), (65.6, 45.0), (64.3, 44.9), (62.6, 45.3), (61.4, 45.7)]

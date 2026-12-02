@@ -77,7 +77,7 @@ def frame_at(args):
         O.title(img, ep["clan"].upper(), 1.0, y=230, size=110)
         O.cta(img, "@sabr.bogdan — тіркеліңіз", "bell", ta, y=1250, size=52)
     else:
-        O.title(img, s["shot"]["title"], ta, y=230, size=68)
+        O.title(img, s["shot"]["title"], ta, y=230, size=68, sub=s["shot"].get("sub"))
     O.subtitles(img, s["words"], lt)
     img.save(os.path.join(outdir, f"f{fi:05d}.jpg"), quality=93)
     return fi
@@ -89,7 +89,7 @@ def main():
     ep = json.load(open(os.path.join(epdir, "shots.json")))
     timings = json.load(open(os.path.join(work, "vo", "timings.json")))
     global TEMPO
-    TEMPO = ep.get("tempo", TEMPO)
+    TEMPO = float(os.environ.get("TEMPO", ep.get("tempo", TEMPO)))
     shots, total = plan(ep, timings)
     json.dump(dict(shots=[dict(start=s["start"], len=s["len"], vo_dur=s["vo_dur"], subs=s["subs"], scene=s["shot"]["scene"], fx=s["shot"].get("fx", [])) for s in shots], total=total, tempo=TEMPO),
               open(os.path.join(work, "plan.json"), "w"), indent=1)
