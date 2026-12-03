@@ -429,3 +429,37 @@ def pin(pos, rise=1.0, color=RED):
     h = 0.9 * rise
     return [cylinder(0.07, 0.07, h, DARK, n=6, layer=4).move((x, 0.38, z)),
             sphere(0.2 * rise + 0.01, color, 10, 7, layer=4).move((x, 0.38 + h, z))]
+
+
+# ------------------------------------------------------------ episode 4 (Адай) additions
+# Mangystau + western Ustyurt (approximate historic area of the Adai, stylised — not a precise border)
+MANGYSTAU_AREA = [(50.5, 44.5), (51.3, 45.25), (53.0, 45.3), (54.6, 45.5), (56.0, 45.05), (56.0, 41.4), (55.4, 41.35),
+                  (54.2, 42.35), (52.9, 41.95), (52.55, 42.8), (51.4, 43.25)]
+CHALK = (236, 228, 212)
+CHALK_D = (196, 184, 164)
+
+
+def chalk_cliff(pos=(0, 0, 0), s=1.0, doors=3, seed=3):
+    """Ustyurt-style white chalk escarpment with carved arched doorways (underground mosque)."""
+    rng = np.random.default_rng(seed)
+    P = []
+    L = 16.0
+    for i in range(8):
+        x = -L / 2 + L * (i + 0.5) / 8
+        h = 4.6 + rng.uniform(-0.5, 0.6)
+        P.append(box(L / 8 + 0.25, h, 4.0 + rng.uniform(-0.4, 0.4), CHALK if i % 2 else (230, 220, 202)).move((x, h / 2, -2.0 + rng.uniform(-0.3, 0.3))))
+        P.append(box(L / 8 + 0.3, 0.35, 4.3, CHALK_D).move((x, h + 0.1, -2.0)))
+    # strata lines
+    for y in (1.4, 2.8):
+        m = box(L + 0.2, 0.12, 0.1, (210, 196, 172)).move((0, y, 0.05 + 0.0))
+        m.outline = False
+        P.append(m)
+    for j in range(doors):
+        x = -2.6 * (doors - 1) / 2 + 2.6 * j
+        w, hd = (1.3, 2.2) if j == doors // 2 else (0.9, 1.6)
+        P.append(box(w, hd, 0.3, (40, 32, 30), layer=2).move((x, hd / 2, 0.05)))
+        arch = cylinder(w / 2, w / 2, 0.3, (40, 32, 30), n=12, layer=2).rot("x", math.pi / 2).move((x, hd, 0.2))
+        P.append(arch)
+    for p in P:
+        p.scale(s).move(pos)
+    return P

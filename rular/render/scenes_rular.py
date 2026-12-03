@@ -350,8 +350,10 @@ def tree_branches(ctx):
         nodes.append(par)
         n = len(kids)
         for i, nm in enumerate(kids):
-            ang = -0.95 + 1.9 * i / max(n - 1, 1)
-            pos = (cx + math.sin(ang) * 3.6, 0.6 + math.cos(ang) * 3.8, 0.3 * (i % 2))
+            spread = 1.3 if n > 4 else 0.95
+            ang = -spread + 2 * spread * i / max(n - 1, 1)
+            rr = 1.0 + (0.42 if n > 4 and i % 2 else 0.0)  # stagger crowded fans so labels don't collide
+            pos = (cx + math.sin(ang) * 3.6 * rr, 0.6 + math.cos(ang) * 3.8 * rr, 0.3 * (i % 2))
             nodes.append(A.TreeNode(nm, pos, par, appear=word_time(ctx, nm, ap + 1 + i * 0.5) - 0.35, r=0.42))
     ms = A.tree_meshes(nodes, T) + [cylinder(13, 13, 0.2, (176, 132, 80), n=32, layer=0, outline=False).move((0, -0.2, 0))] + A.mountains(seed=6)
     p = ease(ctx["p"])
@@ -602,3 +604,87 @@ SCENES.update({
     "rider_bi": rider_bi, "migration": migration, "city_old": city_old, "map_region": map_region,
     "rider_batyr": rider_batyr, "yurt_night": yurt_night, "council": council,
 })
+
+
+# ------------------------------------------------------------------ episode 4+ additions (Адай)
+def map_area(ctx):
+    """Generic region map: shot area (assets attr name), needle, area_label [text, lon, lat],
+    names [[needle, text, lon, lat]] (appear when spoken), static_names [[text, lon, lat]],
+    pins [[needle, text, lon, lat]] (rise when spoken), center [lon, lat]. k=0 push-in, k=1 drift."""
+    sh, T = ctx["shot"], ctx["t"]
+    area = getattr(A, sh["area"])
+    hl = _fade(T, word_time(ctx, sh.get("needle", ""), 1) - 0.2, 1.5)
+    ms = A.kz_map(T, hl, area=area, rivers=("Сырдария",))
+    labels = []
+    if hl > 0 and sh.get("area_label"):
+        nm, lo, la = sh["area_label"]; x, z = A.ll(lo, la)
+        labels.append((nm, np.array([x, 1.2, z]), hl, True))
+    for needle, nm, lo, la in sh.get("names", []):
+        a = _fade(T, word_time(ctx, needle, 99) - 0.2)
+        if a > 0:
+            x, z = A.ll(lo, la); labels.append((nm, np.array([x, 0.9, z]), a, False))
+    for nm, lo, la in sh.get("static_names", []):
+        x, z = A.ll(lo, la); labels.append((nm, np.array([x, 0.6, z]), min(1, T * 2), False))
+    for needle, nm, lo, la in sh.get("pins", []):
+        tw = word_time(ctx, needle, 99)
+        if T > tw - 0.3:
+            rise = _fade(T, tw - 0.3, 2.5)
+            x, z = A.ll(lo, la)
+            ms += A.pin((x, z), rise)
+            labels.append((nm, np.array([x, 1.9, z]), rise, False))
+    p = ease(ctx["p"])
+    c = np.array([*A.ll(*sh.get("center", (67.0, 48.0)))])
+    zm = sh.get("zoom", 1.0)
+    if ctx["k"] == 0:
+        eye = lerp((c[0] + 6.0 * zm, 15.0 * zm, c[1] + 12.0 * zm), (c[0] + 1.5 * zm, 9.0 * zm, c[1] + 7.5 * zm), p)
+        cam = Camera(eye, lerp((c[0] + 2.0 * zm, 0, c[1] - 1.0 * zm), (c[0], 0, c[1]), p), 45)
+    else:
+        eye = lerp((c[0] + 1.5 * zm, 9.0 * zm, c[1] + 7.5 * zm), (c[0] - 1.0 * zm, 9.8 * zm, c[1] + 8.0 * zm), p)
+        cam = Camera(eye, (c[0] - 0.2, 0, c[1] + 0.2), 45)
+    return dict(meshes=ms, cam=cam, look=NIGHTMAP, labels=labels)
+
+
+def cliff_mosque(ctx):
+    """Chalk escarpment with carved doorways (Oglandy-style underground mosque); crane down + push-in, then orbit."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.chalk_cliff((0, 0, -3), 1.0) + A.mountains(seed=71, base_h=10) + A.grass_tufts(seed=72, n=35, area=(-14, 14, 0, 12), color=(170, 150, 90))
+    ms += A.horseman(T * 0.3, (4.5, 0, 4.0), heading=-2.4, gallop=0.0, s=0.8, robe=A.BLUE_D)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = lerp((-3.0, 9.0, 20.0), (-1.0, 2.2, 12.0), p)
+        cam = Camera(eye, lerp((0, 1.5, -3), (0, 1.6, -3), p), 46)
+    else:
+        cam = Camera(orbit((0, 1.6, -3), lerp(15.0, 12.5, p), float(lerp(-0.1, 0.45, p)), 1.4), (0, 1.8, -3), 46)
+    t_l = word_time(ctx, sh["label_at"], 0) - 0.2 if sh.get("label_at") else 0
+    labels = [(sh["label"], np.array([0, 6.4, -3]), _fade(T, t_l, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def fortress_year(ctx):
+    """k=0: timeline over shot['years'] grows to shot['year']; k=1: fortress with riders approaching. Label: shot['label']."""
+    sh, T = ctx["shot"], ctx["t"]
+    y0, y1 = sh["years"]; yr = sh["year"]
+    if ctx["k"] == 0:
+        p = ctx["p"]
+        grow = min(1, 0.2 + p * 1.6)
+        mid = (y0 + y1) // 2
+        ms, anchors = A.timeline((y0, y1), sorted({y0, mid, yr}), pos=(0, 2.0, 0), length=16, hl=yr, t=grow)
+        ms += A.mountains(seed=31) + A.grass_tufts(seed=32, n=40)
+        ms += A.yurt((-7, 0, -6), 1.0, 0.2) + A.yurt((7, 0, -7), 1.0, -0.3)
+        u = (yr - y0) / (y1 - y0)
+        cx = lerp(-8, -8 + 16 * u, ease(min(1, p * 1.3)))
+        cam = Camera((float(cx) + 1.0, 3.6, 15.0 - 3.0 * ease(p)), (float(cx), 2.6, 0), 46)
+        labels = [(str(y), pt, 1.0, big) for y, pt, big in anchors]
+        return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+    p = ease(ctx["p"])
+    ms = A.fortress((0, 0, -6), 1.0) + A.mountains(seed=33) + A.grass_tufts(seed=34, n=40, area=(-18, 18, 0, 14))
+    for i in range(5):
+        ms += A.horseman(T + i * 0.31, (-4.8 + i * 2.4, 0, 9.0 - (T - ctx["t0"]) * 1.2 + (i % 2) * 1.2), heading=-math.pi / 2,
+                         gallop=0.9, s=0.85, robe=[A.RED, A.BLUE_D, A.RED_D, A.BROWN, A.BLUE_D][i], flag=(i % 2 == 0))
+    eye = lerp((12.0, 2.5, 25.0), (8.0, 10.0, 23.0), p)
+    cam = Camera(eye, (0, 2.5, -2), 46)
+    labels = [(sh["label"], np.array([0, 7.2, -6]), min(1, ctx["p"] * 3), False)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"map_area": map_area, "cliff_mosque": cliff_mosque, "fortress_year": fortress_year})
