@@ -463,3 +463,9 @@ def chalk_cliff(pos=(0, 0, 0), s=1.0, doors=3, seed=3):
     for p in P:
         p.scale(s).move(pos)
     return P
+
+
+# ------------------------------------------------------------ episode 5 (Найман) additions
+# East Kazakhstan + Abai region: Irtysh, Tarbagatai, Ayagoz, Alakol (approximate historic area of the Naiman, stylised — not a precise border)
+EAST_AREA = [(76.6, 49.4), (77.6, 50.9), (79.0, 51.6), (80.0, 51.3), (81.5, 51.0), (83.2, 51.0), (85.0, 49.9), (86.8, 49.8),
+             (87.3, 49.1), (86.0, 48.5), (85.6, 47.1), (83.0, 47.2), (82.3, 45.5), (81.0, 45.6), (79.6, 46.3), (78.2, 47.0), (77.0, 48.0)]
