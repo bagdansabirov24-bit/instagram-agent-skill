@@ -469,3 +469,59 @@ def chalk_cliff(pos=(0, 0, 0), s=1.0, doors=3, seed=3):
 # East Kazakhstan + Abai region: Irtysh, Tarbagatai, Ayagoz, Alakol (approximate historic area of the Naiman, stylised — not a precise border)
 EAST_AREA = [(76.6, 49.4), (77.6, 50.9), (79.0, 51.6), (80.0, 51.3), (81.5, 51.0), (83.2, 51.0), (85.0, 49.9), (86.8, 49.8),
              (87.3, 49.1), (86.0, 48.5), (85.6, 47.1), (83.0, 47.2), (82.3, 45.5), (81.0, 45.6), (79.6, 46.3), (78.2, 47.0), (77.0, 48.0)]
+
+
+# ------------------------------------------------------------ episode 6 (Албан) additions
+# South-east Zhetysu: east of Almaty along the Ile up to the Chinese border — Kegen, Karkara, Narynkol
+# (approximate historic area of the Alban, stylised — not a precise border)
+ALBAN_AREA = [(76.9, 43.25), (77.6, 43.85), (78.6, 44.15), (79.6, 44.3), (80.1, 44.1), (80.2, 43.2), (80.15, 42.45),
+              (79.4, 42.8), (78.6, 43.0), (77.8, 43.05), (77.0, 43.1)]
+
+
+def camel(t=0.0, pos=(0, 0, 0), heading=0.0, kneel=0.0, walk=1.0, s=1.0, color=(244, 238, 224)):
+    """Generic white camel (бура). kneel 0..1 folds the legs and lowers the body."""
+    dark = (196, 184, 160)
+    ph = t * 2 * math.pi * 0.9 * walk * (1 - kneel)
+    drop = 1.55 * kneel
+    by = 2.6 - drop + 0.05 * math.sin(2 * ph) * (1 - kneel)
+    P = [sphere(1.0, color, 14, 8).scale((1.45, 0.7, 0.62)).move((0, by, 0)),
+         sphere(0.55, color, 10, 7).scale((1.0, 0.85, 0.9)).move((-0.55, by + 0.62, 0)),
+         sphere(0.5, color, 10, 7).scale((1.0, 0.85, 0.9)).move((0.5, by + 0.6, 0))]
+    neck0 = np.array([1.25, by + 0.15, 0]); neck1 = np.array([2.05, by + 0.2 - 0.25 * kneel, 0]); neck2 = np.array([2.35, by + 1.25 - 0.35 * kneel, 0])
+    P += [rod(neck0, neck1, 0.3, color, n=8, r1=0.24), rod(neck1, neck2, 0.24, color, n=8, r1=0.2),
+          box(0.75, 0.32, 0.32, color).move(neck2 + np.array([0.25, 0.05, 0])),
+          box(0.12, 0.12, 0.34, DARK).move(neck2 + np.array([0.3, 0.16, 0])),
+          rod((-1.4, by + 0.1, 0), (-1.55, by - 0.7, 0), 0.08, dark, n=6, r1=0.03)]
+    for lx, lz, off in [(0.95, 0.3, 0), (0.95, -0.3, 0.5), (-0.95, 0.3, 0.5), (-0.95, -0.3, 0)]:
+        a = 0.35 * math.sin(ph + off * 2 * math.pi) * walk * (1 - kneel)
+        hip = np.array([lx, by - 0.35, lz])
+        if kneel > 0.01:
+            fold = kneel
+            knee = hip + np.array([math.sin(a) * 1.1 * (1 - fold) + 0.55 * fold, -1.1 * (1 - fold) - 0.25 * fold, 0])
+            hoof = knee + np.array([-0.95 * fold + math.sin(a) * (1 - fold), -1.0 * (1 - fold) - 0.05 * fold, 0])
+        else:
+            knee = hip + np.array([math.sin(a) * 1.1, -math.cos(a) * 1.1, 0])
+            hoof = knee + np.array([math.sin(a * 0.6) * 1.0, -math.cos(a * 0.6) * 1.0, 0])
+        P += [rod(hip, knee, 0.2, color, n=6, r1=0.13), rod(knee, hoof, 0.12, dark, n=6, r1=0.1),
+              box(0.32, 0.1, 0.28, dark).move(hoof)]
+    for p in P:
+        p.scale(s).rot("y", heading).move(pos)
+    return P
+
+
+def mausoleum(pos=(0, 0, 0), s=1.0):
+    """Generic domed mausoleum (кесене): stepped base, drum, dome with crescent finial, portal."""
+    P = [box(7.0, 0.5, 7.0, (220, 212, 196)).move((0, 0.25, 0)),
+         box(5.6, 3.2, 5.6, (236, 230, 218)).move((0, 2.1, 0)),
+         box(2.2, 4.4, 0.6, (226, 218, 202)).move((0, 2.7, 3.0)),
+         box(1.2, 2.4, 0.2, (60, 96, 140)).move((0, 1.7, 3.32)),
+         cylinder(2.5, 2.4, 1.2, (230, 222, 206), n=20).move((0, 3.7, 0)),
+         sphere(2.4, (70, 140, 180), 18, 9).scale((1, 0.95, 1)).move((0, 4.9, 0)),
+         rod((0, 7.1, 0), (0, 8.2, 0), 0.07, GOLD, n=6),
+         sphere(0.18, GOLD, 8, 6).move((0, 8.25, 0))]
+    for cx in (-2.8, 2.8):
+        P.append(cylinder(0.32, 0.28, 3.8, (226, 218, 202), n=10).move((cx, 0.5, 2.85)))
+        P.append(sphere(0.34, (70, 140, 180), 8, 6).move((cx, 4.35, 2.85)))
+    for p in P:
+        p.scale(s).move(pos)
+    return P

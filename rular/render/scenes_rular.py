@@ -614,7 +614,7 @@ def map_area(ctx):
     sh, T = ctx["shot"], ctx["t"]
     area = getattr(A, sh["area"])
     hl = _fade(T, word_time(ctx, sh.get("needle", ""), 1) - 0.2, 1.5)
-    ms = A.kz_map(T, hl, area=area, rivers=("Сырдария",))
+    ms = A.kz_map(T, hl, area=area, rivers=tuple(sh.get("rivers", ["Сырдария"])), lakes=tuple(getattr(A, l) for l in sh.get("lakes", [])))
     labels = []
     if hl > 0 and sh.get("area_label"):
         nm, lo, la = sh["area_label"]; x, z = A.ll(lo, la)
@@ -625,13 +625,16 @@ def map_area(ctx):
             x, z = A.ll(lo, la); labels.append((nm, np.array([x, 0.9, z]), a, False))
     for nm, lo, la in sh.get("static_names", []):
         x, z = A.ll(lo, la); labels.append((nm, np.array([x, 0.6, z]), min(1, T * 2), False))
-    for needle, nm, lo, la in sh.get("pins", []):
+    for pn in sh.get("pins", []):
+        needle, nm, lo, la = pn[:4]
+        dlo, dla = pn[4] if len(pn) > 4 else (0.0, 0.0)   # optional label offset (deg) to avoid overlaps
         tw = word_time(ctx, needle, 99)
         if T > tw - 0.3:
             rise = _fade(T, tw - 0.3, 2.5)
             x, z = A.ll(lo, la)
             ms += A.pin((x, z), rise)
-            labels.append((nm, np.array([x, 1.9, z]), rise, False))
+            lx, lz = A.ll(lo + dlo, la + dla)
+            labels.append((nm, np.array([lx, 1.9, lz]), rise, False))
     p = ease(ctx["p"])
     c = np.array([*A.ll(*sh.get("center", (67.0, 48.0)))])
     zm = sh.get("zoom", 1.0)
@@ -688,3 +691,28 @@ def fortress_year(ctx):
 
 
 SCENES.update({"map_area": map_area, "cliff_mosque": cliff_mosque, "fortress_year": fortress_year})
+
+
+# ------------------------------------------------------------------ episode 6 additions (Албан)
+def camel_legend(ctx):
+    """k=0: white camel walks across the steppe at dusk (tracking dolly); k=1: it kneels before a domed
+    mausoleum (crane up + push-in). Label from shot['label'] (k=0) / shot['label2'] (k=1)."""
+    sh, T = ctx["shot"], ctx["t"]
+    p = ease(ctx["p"])
+    if sh.get("mode", "walk") == "walk":
+        ms = A.mountains(seed=61, base_h=17) + A.hills(seed=62) + A.grass_tufts(seed=63, n=60, area=(-20, 30, -12, 8))
+        x = -5 + T * 1.25
+        ms += A.camel(T, (x, 0, -1), heading=0.0, walk=1.0, s=0.9)
+        cam = Camera(lerp((x - 7.0, 2.2, 13.5), (x + 5.0, 2.8, 12.0), p), (x + 0.8, 2.6, -1), 44)
+        labels = [(sh["label"], np.array([x + 0.8, 5.6, -1]), _fade(T, 0.3, 2), True)]
+        return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+    kn = ease(min(1, max(0, (T - 0.6) / 1.6)))
+    ms = A.mausoleum((0, 0, -6), 1.0) + A.mountains(seed=64, base_h=20) + A.grass_tufts(seed=65, n=40, area=(-16, 16, -2, 12))
+    ms += A.camel(T, (-2.6, 0, -0.2), heading=0.25, kneel=kn, walk=0.0, s=0.75)
+    eye = lerp((9.0, 1.4, 18.0), (5.0, 6.0, 14.5), p)
+    cam = Camera(eye, lerp((0, 2.6, -3), (-0.5, 4.0, -4), p), 46)
+    labels = [(sh["label"], np.array([0, 9.2, -6]), _fade(T, word_time(ctx, sh.get("needle", ""), 0.4) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"camel_legend": camel_legend})
