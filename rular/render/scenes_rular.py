@@ -498,12 +498,13 @@ def council(ctx):
     pos = [(-4.2, 0, 1.0), (0, 0, 2.6), (4.2, 0, 1.0)]
     cols = [A.BLUE_D, A.RED, A.GOLD_D]
     labels = []
-    for (needle, txt), ps, col in zip(sh["names"], pos, cols):
+    for j, ((needle, txt), ps, col) in enumerate(zip(sh["names"], pos, cols)):
         ta = word_time(ctx, needle, 0.5) - 0.25
         g = min(1, max(0, (T - ta) * 2.5))
         if g > 0:
             ms += A.banner(T, ps, 0.5 * (0.4 + 0.6 * g), color=col)
-        labels.append((txt, np.array([ps[0] + 0.5, 3.8, ps[2]]), g, txt == sh.get("hl")))
+        ly = 3.8 + (sh.get("mid_up", 0.0) if j == 1 else 0.0)   # optional lift of the centre label (avoids overlap on orbit)
+        labels.append((txt, np.array([ps[0] + 0.5, ly, ps[2]]), g, txt == sh.get("hl")))
     p = ease(ctx["p"])
     if ctx["k"] == 0:
         eye = orbit((0, 1.5, 0), lerp(15.0, 13.0, p), float(lerp(-0.6, -0.1, p)), lerp(1.2, 3.0, p))

@@ -71,6 +71,22 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
     """Medallion: gold rim, deep-blue field. tamga=None -> neutral ornament (four curls + rhombus);
     tamga="circle" -> the clan's confirmed round tamga (дөңгелек) as a raised gold ring.
     Lies in the XY plane facing +z."""
+    if tamga == "comb":
+        # Табын: негізгі таңбасы — тарақ (el.kz, kk.wiki). Exact drawing not found in sources ->
+        # generic comb: a horizontal back bar with five teeth pointing down, raised in gold.
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        bar = extrude([(-1.05, -0.55), (-1.05, -0.2), (1.05, -0.2), (1.05, -0.55)], 0.22, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42))
+        bar.layer = 3; parts.append(bar)
+        for i in range(5):
+            x = -0.84 + 0.42 * i
+            tooth = extrude([(x - 0.1, -0.22), (x - 0.07, 0.95), (x + 0.07, 0.95), (x + 0.1, -0.22)], 0.22, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42))
+            tooth.layer = 3; parts.append(tooth)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     if tamga == "circle":
         parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
                  cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
@@ -525,3 +541,13 @@ def mausoleum(pos=(0, 0, 0), s=1.0):
     for p in P:
         p.scale(s).move(pos)
     return P
+
+
+# ------------------------------------------------------------ episode 7 (Табын) additions
+RIVERS.update({
+    "Елек": [(58.3, 49.2), (57.6, 49.6), (57.35, 49.95), (57.17, 50.28), (56.6, 50.65), (55.8, 51.0), (55.0, 51.2), (54.0, 51.4), (53.4, 51.5)],
+    "Жайық": [(58.6, 51.2), (57.4, 51.4), (56.2, 51.75), (55.1, 51.8), (53.4, 51.5), (52.3, 51.35), (51.4, 51.2), (51.6, 50.3), (51.3, 49.3), (51.6, 48.3), (51.9, 47.2)],
+})
+# Western Kazakhstan: Aktobe region along the Elek (approximate historic area of the Tabyn, stylised — not a precise border)
+TABYN_AREA = [(54.6, 50.9), (56.5, 51.0), (58.0, 50.9), (59.5, 50.5), (61.0, 50.2), (61.5, 49.0), (61.0, 47.5),
+              (59.5, 46.4), (57.5, 46.6), (56.0, 47.2), (54.8, 48.3), (54.3, 49.6)]
