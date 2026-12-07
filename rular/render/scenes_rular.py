@@ -278,17 +278,23 @@ def tree_fan(ctx):
     kids = sh["children"]; n = len(kids)
     t_first = word_time(ctx, sh.get("first_at", kids[0]), 0.8) - 0.3
     for i, nm in enumerate(kids):
-        ang = -1.15 + 2.3 * i / max(n - 1, 1)
-        pos = (math.sin(ang) * 4.4, 0.6 + math.cos(ang) * 4.4, 0.3 * (i % 2))
+        if sh.get("small"):   # many children: wider fan, two alternating rings
+            ang = -1.4 + 2.8 * i / max(n - 1, 1)
+            rr = 4.0 if i % 2 == 0 else 7.4
+            pos = (math.sin(ang) * rr * 0.72, 0.6 + math.cos(ang) * rr * 1.1, 0.3 * (i % 2))
+        else:
+            ang = -1.15 + 2.3 * i / max(n - 1, 1)
+            pos = (math.sin(ang) * 4.4, 0.6 + math.cos(ang) * 4.4, 0.3 * (i % 2))
         ap = t_first if nm == sh.get("hl") else t_first + 0.35 + 0.18 * i
         if sh.get("per_word"):
             ap = word_time(ctx, nm, t_first + 0.5 * i) - 0.35
-        nodes.append(A.TreeNode(nm, pos, root, appear=ap, r=0.45, hl=(nm == sh.get("hl"))))
+        nodes.append(A.TreeNode(nm, pos, root, appear=ap, r=0.32 if sh.get("small") else 0.45, hl=(nm == sh.get("hl"))))
     ms = A.tree_meshes(nodes, T) + _ground_disc() + A.mountains(seed=4)
     hln = next((x for x in nodes if x.hl), nodes[1])
     if not sh.get("hl"):
         ang = lerp(-0.45, 0.35, (ctx["t"] / max(ctx["dur"], 1e-6)))
-        cam = Camera(orbit((0, 3.0, 0), lerp(27.0, 23.0, ctx["t"] / max(ctx["dur"], 1e-6)), float(ang * 0.6), 1.2), (0, 3.2, 0), 46)
+        cy, d0 = (4.4, 1.3) if sh.get("small") else (3.2, 1.0)
+        cam = Camera(orbit((0, cy - 0.2, 0), lerp(27.0, 23.0, ctx["t"] / max(ctx["dur"], 1e-6)) * d0, float(ang * 0.6), 1.2), (0, cy, 0), 46)
     elif ctx["k"] == 0:
         ang = lerp(-0.45, 0.2, ease(ctx["p"]))
         cam = Camera(orbit((0, 3.0, 0), 22.0, float(ang), 1.2), (0, 3.2, 0), 46)
@@ -495,7 +501,7 @@ def council(ctx):
     """Three banners around a great white yurt — the three biys (no portraits). Crane up + orbit."""
     sh, T = ctx["shot"], ctx["t"]
     ms = A.yurt((0, 0, -2.5), 1.6, 0.0) + A.mountains(seed=55) + A.grass_tufts(seed=56, n=40)
-    pos = [(-4.2, 0, 1.0), (0, 0, 2.6), (4.2, 0, 1.0)]
+    pos = [(-3.0, 0, 1.8), (3.0, 0, 1.8)] if len(sh["names"]) == 2 else [(-4.2, 0, 1.0), (0, 0, 2.6), (4.2, 0, 1.0)]
     cols = [A.BLUE_D, A.RED, A.GOLD_D]
     labels = []
     for j, ((needle, txt), ps, col) in enumerate(zip(sh["names"], pos, cols)):
@@ -717,3 +723,27 @@ def camel_legend(ctx):
 
 
 SCENES.update({"camel_legend": camel_legend})
+
+
+# ------------------------------------------------------------ episode 8 additions (Керей)
+def timeline_caravan(ctx):
+    """k=0: timeline over shot['years'] grows to shot['year'] (dolly along it);
+    k=1: a caravan (riders + camels) moves toward the mountains, crane up + track. Label: shot['label']."""
+    sh, T = ctx["shot"], ctx["t"]
+    if ctx["k"] == 0:
+        return fortress_year(ctx)
+    p = ease(ctx["p"])
+    t1 = T - ctx["t0"]
+    ms = A.mountains(seed=81, base_h=24) + A.hills(seed=82) + A.grass_tufts(seed=83, n=60, area=(-20, 30, -14, 8))
+    x0 = -6 + t1 * 1.0
+    for i in range(4):
+        ms += A.horseman(T * 0.8 + i * 0.29, (x0 + i * 2.6, 0, -3 - (i % 2) * 1.6), heading=-0.35, gallop=0.35, s=0.85,
+                         robe=[A.RED, A.BLUE_D, A.BROWN, A.RED_D][i], flag=(i == 0))
+    for i in range(2):
+        ms += A.camel(T + i * 0.5, (x0 - 1.5 - i * 2.8, 0, -4.5 - i * 0.8), heading=-0.35, walk=1.0, s=0.7)
+    cam = Camera(lerp((x0 - 6.0, 1.6, 9.0), (x0 - 2.0, 5.5, 12.0), p), (x0 + 2.0, 2.4, -6), 44)
+    labels = [(sh["label"], np.array([x0 + 3.0, 6.5, -8]), min(1, ctx["p"] * 3), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"timeline_caravan": timeline_caravan})

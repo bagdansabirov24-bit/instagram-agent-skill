@@ -87,6 +87,23 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
         for p in parts:
             p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
         return out
+    if tamga == "cross":
+        # Керей: таңбасы — айқыш / «Х әрпіне ұқсас» (Kaziev et al. 2023; stud.kz «Керейлер (Керейт)»).
+        # Exact proportions not given in sources -> generic saltire of two raised gold bars.
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        for k, ang in enumerate((math.pi / 4, -math.pi / 4)):
+            L, w = 1.25, 0.2
+            ca, sa = math.cos(ang), math.sin(ang)
+            pts = [(-L, -w), (L, -w), (L, w), (-L, w)]
+            pts = [(x * ca - y * sa, x * sa + y * ca) for x, y in pts]
+            bar = extrude(pts, 0.24 + 0.08 * k, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42))
+            bar.layer = 3 + k; parts.append(bar)   # second bar sits on top (no z-fighting)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     if tamga == "circle":
         parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
                  cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
@@ -551,3 +568,16 @@ RIVERS.update({
 # Western Kazakhstan: Aktobe region along the Elek (approximate historic area of the Tabyn, stylised — not a precise border)
 TABYN_AREA = [(54.6, 50.9), (56.5, 51.0), (58.0, 50.9), (59.5, 50.5), (61.0, 50.2), (61.5, 49.0), (61.0, 47.5),
               (59.5, 46.4), (57.5, 46.6), (56.0, 47.2), (54.8, 48.3), (54.3, 49.6)]
+
+
+# ------------------------------------------------------------ episode 8 (Керей) additions
+RIVERS.update({
+    "Тобыл": [(60.9, 51.1), (61.6, 51.8), (62.4, 52.4), (63.0, 52.8), (63.6, 53.2), (64.2, 53.7), (64.8, 54.2), (65.3, 54.6)],
+})
+# North Kazakhstan: Esil–Tobyl–Irtysh steppe (approximate historic area of the Kerey, stylised — not a precise border)
+NORTH_AREA = [(62.3, 52.2), (63.2, 53.6), (64.8, 54.4), (66.6, 54.6), (68.6, 55.2), (70.6, 55.1), (72.3, 54.2), (74.5, 53.6),
+              (76.4, 53.3), (77.3, 52.6), (75.6, 52.2), (73.4, 52.3), (71.0, 52.0), (68.5, 51.9), (66.3, 51.6), (64.0, 51.5)]
+# Upper Irtysh, Zaisan, Saur, Tarbagatai, Altai foothills (approximate area of the Abak Kerey, stylised — extends past the border)
+KEREY_EAST_AREA = [(81.2, 50.0), (82.8, 50.6), (84.4, 50.4), (86.0, 49.9), (87.3, 49.2), (89.0, 49.0), (90.2, 48.3),
+                   (89.6, 47.2), (88.0, 46.9), (86.2, 46.8), (84.0, 46.7), (82.5, 47.2), (81.4, 48.2)]
+ZAISAN = [(83.3, 48.0), (83.8, 48.15), (84.5, 48.1), (84.9, 47.9), (84.5, 47.65), (83.8, 47.6), (83.4, 47.75)]

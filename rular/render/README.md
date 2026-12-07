@@ -7,3 +7,4 @@
 3. `audio.py <work_dir>` — дауыс өңдеу (HPF 80 Гц, EQ, компрессия, жеңіл reverb, +4% темп), домбыра/қобыз синтезі, жел, тұяқ, барабан, ducking, −14 LUFS.
 4. Encode: `hqdn3d` + 2-pass x264 3.8 Мбит/с (≤50 МБ).
 5. `cover.py <episode_dir> <out.jpg>` — мұқаба.
+6. `frames_at.py <episode_dir> <work_dir> t1 t2 …` — көрсетілген уақыттардағы жеке кадрлар (`<work>/check/`), тексеру үшін.
