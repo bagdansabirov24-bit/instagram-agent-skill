@@ -8,3 +8,5 @@
 4. Encode: `hqdn3d` + 2-pass x264 3.8 Мбит/с (≤50 МБ).
 5. `cover.py <episode_dir> <out.jpg>` — мұқаба.
 6. `frames_at.py <episode_dir> <work_dir> t1 t2 …` — көрсетілген уақыттардағы жеке кадрлар (`<work>/check/`), тексеру үшін.
+
+Сахналар (№9 қосымшасы): `chronicle` — ашық қолжазба кітап (`assets.chronicle_book`), `tamga_at` сөзінде эмблема көтеріледі; `mausoleum_crane` — кесене, crane + orbit (түйесіз). Карта: `JALAIR_AREA`, Қаратал, Көксу өзендері.

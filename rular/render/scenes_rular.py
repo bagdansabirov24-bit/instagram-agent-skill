@@ -747,3 +747,48 @@ def timeline_caravan(ctx):
 
 
 SCENES.update({"timeline_caravan": timeline_caravan})
+
+
+# ------------------------------------------------------------ episode 9 additions (Жалайыр)
+INTERIOR = Look(sky_top=(40, 30, 40), sky_bot=(120, 80, 60), ground_near=(90, 60, 40), ground_far=(110, 75, 50),
+                fog=(110, 75, 55), fog_start=20, fog_end=90, light=(-0.5, 0.8, 0.5), key=(1.0, 0.85, 0.65), fill=(0.4, 0.35, 0.45), sun=(0.0, 0.05, -1))
+
+
+def chronicle(ctx):
+    """Manuscript (жылнама) on a table inside a yurt-coloured dusk: k=0 crane down + push-in onto the open pages,
+    k=1 slow orbit; the clan emblem rises above the book when shot['tamga_at'] is spoken. Label: shot['label']."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.chronicle_book(T, (0, 0, 0), 1.0) + A.yurt((-9, 0, -12), 1.4, 0.3) + A.yurt((8, 0, -15), 1.2, -0.2)
+    ms += A.mountains(seed=91, base_h=16) + A.grass_tufts(seed=92, n=30, area=(-14, 14, -6, 8))
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = lerp((1.5, 9.0, 11.0), (0.6, 4.6, 6.2), p)
+        cam = Camera(eye, lerp((0, 1.6, 0), (0, 2.0, -0.2), p), 46)
+    else:
+        cam = Camera(orbit((0, 2.0, 0), lerp(6.4, 7.6, p), float(lerp(0.05, 0.6, p)), lerp(2.6, 3.4, p)), (0, 2.6, 0), 46)
+    labels = []
+    if sh.get("label"):
+        labels.append((sh["label"], np.array([0, 4.6, -0.6]), _fade(T, word_time(ctx, sh.get("label_at", ""), 0.3) - 0.2, 2), True))
+    if sh.get("tamga_at") and ctx["ep"].get("tamga"):
+        g = _fade(T, word_time(ctx, sh["tamga_at"], 99) - 0.3, 2.0)
+        if g > 0:
+            ms += A.emblem(T, 0.6 * (1 - g) ** 2, base=(0, 2.4 + 1.3 * g, -0.3), tamga=ctx["ep"]["tamga"], s=0.45 * (0.3 + 0.7 * g))
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def mausoleum_crane(ctx):
+    """Domed mausoleum in the foothills: k=0 crane up from the grass, k=1 slow orbit. Label: shot['label'] at shot['needle']."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.mausoleum((0, 0, -6), 1.0) + A.mountains(seed=94, base_h=20) + A.hills(seed=95) + A.grass_tufts(seed=96, n=45, area=(-16, 16, -2, 12))
+    ms += A.banner(T, (-5.5, 0, -2.0), 0.55)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = lerp((8.0, 0.9, 16.0), (5.0, 6.5, 14.0), p)
+        cam = Camera(eye, lerp((0, 2.2, -4), (0, 4.0, -6), p), 46)
+    else:
+        cam = Camera(orbit((0, 3.5, -6), lerp(18.0, 16.0, p), float(lerp(0.35, -0.25, p)), 3.0), (0, 4.2, -6), 46)
+    labels = [(sh["label"], np.array([0, 9.4, -6]), _fade(T, word_time(ctx, sh.get("needle", ""), 0.4) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"chronicle": chronicle, "mausoleum_crane": mausoleum_crane})

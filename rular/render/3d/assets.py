@@ -581,3 +581,42 @@ NORTH_AREA = [(62.3, 52.2), (63.2, 53.6), (64.8, 54.4), (66.6, 54.6), (68.6, 55.
 KEREY_EAST_AREA = [(81.2, 50.0), (82.8, 50.6), (84.4, 50.4), (86.0, 49.9), (87.3, 49.2), (89.0, 49.0), (90.2, 48.3),
                    (89.6, 47.2), (88.0, 46.9), (86.2, 46.8), (84.0, 46.7), (82.5, 47.2), (81.4, 48.2)]
 ZAISAN = [(83.3, 48.0), (83.8, 48.15), (84.5, 48.1), (84.9, 47.9), (84.5, 47.65), (83.8, 47.6), (83.4, 47.75)]
+
+
+# ------------------------------------------------------------ episode 9 (Жалайыр) additions
+RIVERS.update({
+    "Қаратал": [(79.3, 44.75), (78.8, 44.85), (78.4, 45.0), (77.97, 45.25), (77.6, 45.6), (77.3, 46.0), (77.0, 46.3)],
+    "Көксу": [(79.6, 44.55), (79.0, 44.65), (78.25, 44.88), (78.0, 45.15)],
+})
+# South-east Zhetysu: Ile–Karatal–Koksu toward Balkhash (approximate area of the Zhalair, stylised — not a precise border)
+JALAIR_AREA = [(76.3, 44.2), (77.5, 44.0), (78.6, 44.2), (79.8, 44.4), (80.4, 45.0), (80.0, 45.6), (79.0, 46.1),
+               (78.6, 46.4), (77.2, 46.2), (76.0, 46.2), (75.4, 45.6), (75.6, 44.8)]
+
+
+def chronicle_book(t=0.0, pos=(0, 0, 0), s=1.0, open_=1.0):
+    """Open manuscript book (жылнама) on a low wooden table, with a candle and an ink pot.
+    open_: 0 = closed, 1 = fully open. Text lines are thin dark strips on cream pages."""
+    P = [box(6.0, 0.35, 3.8, BROWN).move((0, 1.6, 0))]
+    for x in (-2.6, 2.6):
+        for z in (-1.5, 1.5):
+            P.append(box(0.3, 1.45, 0.3, BROWN_D).move((x, 0.72, z)))
+    ang = (1 - open_) * 1.45
+    y0 = 1.8
+    for side in (-1, 1):
+        cov = box(1.9, 0.06, 2.6, RED_D).move((side * 0.95, 0, 0)).rot("z", -side * (ang + 0.08), (0, 0, 0)).move((0, y0, 0))
+        page = box(1.78, 0.12, 2.45, CREAM).move((side * 0.92, 0.08, 0)).rot("z", -side * (ang + 0.08), (0, 0, 0)).move((0, y0, 0))
+        P += [cov, page]
+        if open_ > 0.6:
+            for j in range(7):
+                ln = box(1.3 - 0.25 * (j == 6), 0.02, 0.07, (70, 50, 40), outline=False)
+                ln.move((side * 0.95, 0.15, -0.95 + j * 0.3)).rot("z", -side * 0.08, (0, 0, 0)).move((0, y0, 0))
+                ln.layer = 3
+                P.append(ln)
+    P.append(cylinder(0.08, 0.08, 1.0, CREAM, n=8).move((2.2, 1.78, -1.0)))
+    fl = sphere(0.12 + 0.02 * math.sin(t * 13), (255, 200, 90), 8, 6).scale((1, 1.8, 1)).move((2.2, 2.95, -1.0))
+    fl.shade = "flat"; P.append(fl)
+    P.append(cylinder(0.22, 0.18, 0.35, DARK, n=10).move((-2.3, 1.78, -1.1)))
+    P.append(rod((-2.3, 2.0, -1.1), (-1.8, 2.9, -1.3), 0.03, CREAM, n=5))
+    for p in P:
+        p.scale(s).move(pos)
+    return P
