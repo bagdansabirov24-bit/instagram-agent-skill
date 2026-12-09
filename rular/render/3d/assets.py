@@ -620,3 +620,11 @@ def chronicle_book(t=0.0, pos=(0, 0, 0), s=1.0, open_=1.0):
     for p in P:
         p.scale(s).move(pos)
     return P
+
+
+# ------------------------------------------------------------ episode 10 (Шекті)
+# Lower Syr Darya, Aral shore, Irgiz, Shalkar and Aktobe (approximate historic area of the Shekti,
+# stylised — not a precise border)
+SHEKTI_AREA = [(56.6, 50.6), (58.0, 50.9), (59.6, 50.2), (61.0, 49.4), (62.4, 49.0), (63.6, 48.1), (64.6, 46.8),
+               (65.0, 45.5), (63.6, 45.0), (62.3, 45.3), (62.1, 46.6), (60.6, 47.1), (59.2, 46.8), (58.3, 47.4),
+               (57.6, 48.6), (56.8, 49.6)]

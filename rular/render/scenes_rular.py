@@ -284,16 +284,18 @@ def tree_fan(ctx):
             pos = (math.sin(ang) * rr * 0.72, 0.6 + math.cos(ang) * rr * 1.1, 0.3 * (i % 2))
         else:
             ang = -1.15 + 2.3 * i / max(n - 1, 1)
-            pos = (math.sin(ang) * 4.4, 0.6 + math.cos(ang) * 4.4, 0.3 * (i % 2))
+            rr = 4.4 + (1.0 if n >= 6 and i % 2 else 0.0)   # stagger 6+ children so labels don't collide
+            pos = (math.sin(ang) * rr, 0.6 + math.cos(ang) * rr, 0.3 * (i % 2))
         ap = t_first if nm == sh.get("hl") else t_first + 0.35 + 0.18 * i
         if sh.get("per_word"):
             ap = word_time(ctx, nm, t_first + 0.5 * i) - 0.35
         nodes.append(A.TreeNode(nm, pos, root, appear=ap, r=0.32 if sh.get("small") else 0.45, hl=(nm == sh.get("hl"))))
     ms = A.tree_meshes(nodes, T) + _ground_disc() + A.mountains(seed=4)
     hln = next((x for x in nodes if x.hl), nodes[1])
-    if not sh.get("hl"):
+    if not sh.get("hl") or sh.get("wide"):   # wide: slow orbit of the whole fan, even with a highlighted child
         ang = lerp(-0.45, 0.35, (ctx["t"] / max(ctx["dur"], 1e-6)))
         cy, d0 = (4.4, 1.3) if sh.get("small") else (3.2, 1.0)
+        d0 = sh.get("dist", d0)
         cam = Camera(orbit((0, cy - 0.2, 0), lerp(27.0, 23.0, ctx["t"] / max(ctx["dur"], 1e-6)) * d0, float(ang * 0.6), 1.2), (0, cy, 0), 46)
     elif ctx["k"] == 0:
         ang = lerp(-0.45, 0.2, ease(ctx["p"]))
@@ -678,7 +680,8 @@ def fortress_year(ctx):
         p = ctx["p"]
         grow = min(1, 0.2 + p * 1.6)
         mid = (y0 + y1) // 2
-        ms, anchors = A.timeline((y0, y1), sorted({y0, mid, yr}), pos=(0, 2.0, 0), length=16, hl=yr, t=grow)
+        marks = sh.get("marks") or sorted({y0, mid, yr})
+        ms, anchors = A.timeline((y0, y1), marks, pos=(0, 2.0, 0), length=16, hl=yr, t=grow)
         ms += A.mountains(seed=31) + A.grass_tufts(seed=32, n=40)
         ms += A.yurt((-7, 0, -6), 1.0, 0.2) + A.yurt((7, 0, -7), 1.0, -0.3)
         u = (yr - y0) / (y1 - y0)
@@ -792,3 +795,33 @@ def mausoleum_crane(ctx):
 
 
 SCENES.update({"chronicle": chronicle, "mausoleum_crane": mausoleum_crane})
+
+
+# ------------------------------------------------------------------ episode 10 additions (Шекті)
+def fortress_siege(ctx):
+    """A ring of riders circles a steppe fortress (siege, no violence shown).
+    k=0: crane down from a high wide view; k=1: low orbit with riders passing the lens.
+    Label shot['label'] appears at shot['label_at']."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.fortress((0, 0, 0), 0.9) + A.mountains(seed=91, base_h=14) + A.grass_tufts(seed=92, n=50, area=(-22, 22, -22, 22))
+    ms += A.yurt((-15, 0, -12), 1.0, 0.3) + A.yurt((14, 0, -14), 1.0, -0.2)
+    n = 9
+    for i in range(n):
+        ang = T * 0.16 + 2 * math.pi * i / n
+        r = 10.5 + 1.2 * (i % 2)
+        pos = (math.sin(ang) * r, 0, math.cos(ang) * r)
+        ms += A.horseman(T + i * 0.27, pos, heading=ang + math.pi / 2, gallop=0.7, s=0.85,
+                         robe=[A.RED, A.BLUE_D, A.RED_D, A.BROWN][i % 4], flag=(i % 3 == 0))
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        eye = orbit((0, 0, 0), lerp(34.0, 24.0, p), float(lerp(0.7, 0.35, p)), lerp(22.0, 6.0, p))
+        cam = Camera(eye, (0, lerp(0.0, 2.2, p), 0), 46)
+    else:
+        eye = orbit((0, 0, 0), lerp(23.0, 20.0, p), float(lerp(0.35, -0.35, p)), lerp(6.5, 5.0, p))
+        cam = Camera(eye, (0, 2.4, 0), 46)
+    t_l = word_time(ctx, sh["label_at"], 0) - 0.2 if sh.get("label_at") else 0
+    labels = [(sh["label"], np.array([0, 7.4, 0]), _fade(T, t_l, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"fortress_siege": fortress_siege})
