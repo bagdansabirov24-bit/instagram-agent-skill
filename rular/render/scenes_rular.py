@@ -825,3 +825,35 @@ def fortress_siege(ctx):
 
 
 SCENES.update({"fortress_siege": fortress_siege})
+
+
+# ------------------------------------------------------------ episode 12 additions (Қаңлы)
+def cart_legend(ctx):
+    """Legend of the name «қаңлы» = cart.  mode 'one' (default): a single high-wheeled cart rolls across the steppe,
+    camera tracks alongside low (dolly) then pushes in on the turning wheel;  mode 'caravan': a line of carts and riders
+    crosses at dusk, crane up from the grass to a high wide view.  Label: shot['label'] at shot['label_at']."""
+    sh, T = ctx["shot"], ctx["t"]
+    p = ease(ctx["p"])
+    ms = A.mountains(seed=121, base_h=16) + A.hills(seed=122) + A.grass_tufts(seed=123, n=70, area=(-24, 40, -16, 9))
+    t_l = word_time(ctx, sh["label_at"], 0.3) - 0.2 if sh.get("label_at") else 0.3
+    if sh.get("mode", "one") == "one":
+        x = -4.0 + T * 1.3
+        ms += A.cart(T * 1.3, (x, 0, 0), speed=1.0, robe=A.BLUE_D)
+        if ctx["k"] == 0:   # wide 3/4 front view, dolly round to the side
+            cam = Camera(lerp((x + 13.0, 3.2, 12.0), (x + 7.0, 2.6, 15.5), p), (x + 2.2, 2.0, 0), 44)
+        else:               # push in on the turning wheel
+            cam = Camera(lerp((x + 7.0, 2.6, 15.5), (x + 1.2, 2.0, 7.5), p), lerp((x + 2.2, 2.0, 0), (x + 0.2, 1.6, 1.0), p), 44)
+        labels = [(sh["label"], np.array([x + 2.0, 5.4, 0]), _fade(T, t_l, 2), True)]
+        return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+    x0 = -8.0 + T * 1.1
+    for i in range(3):
+        ms += A.cart(T * 1.1 + i * 0.7, (x0 - i * 8.5, 0, -2.0 - i * 2.2), heading=-0.12, speed=1.0, s=0.85,
+                     robe=[A.RED, A.BLUE_D, A.BROWN][i])
+    ms += A.horseman(T + 0.4, (x0 + 8.0, 0, 0.5), heading=-0.12, gallop=0.35, s=0.85, robe=A.RED_D, flag=True)
+    eye = lerp((x0 + 12.0, 1.2, 9.0), (x0 + 9.0, 11.0, 17.0), p)     # crane up from the grass ahead of the caravan
+    cam = Camera(eye, lerp((x0 - 1.0, 2.0, -2.0), (x0 - 7.0, 1.0, -4.0), p), 46)
+    labels = [(sh["label"], np.array([x0 - 4.0, 6.5, -3.0]), _fade(T, t_l, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"cart_legend": cart_legend})

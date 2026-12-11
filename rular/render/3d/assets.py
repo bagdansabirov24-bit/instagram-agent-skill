@@ -634,3 +634,55 @@ SHEKTI_AREA = [(56.6, 50.6), (58.0, 50.9), (59.6, 50.2), (61.0, 49.4), (62.4, 49
 # Torgai–Tobyl basin, today's Kostanay region (approximate historic core of the Middle-zhuz Kipchaks; stylised, not a border)
 KYPSHAK_AREA = [(61.0, 54.0), (62.6, 54.3), (64.8, 54.0), (65.6, 52.8), (66.6, 51.4), (67.0, 50.0), (65.8, 49.0),
                 (64.0, 48.6), (62.4, 49.0), (61.2, 50.2), (60.8, 51.6), (61.2, 52.8)]
+
+
+# ------------------------------------------------------------ episode 12 additions (Қаңлы)
+# Middle Syr Darya – Karatau – Talas – Tashkent oasis (approximate historic area of the Kangly, stylised)
+KANGLY_AREA = [(66.2, 44.4), (67.5, 44.9), (69.0, 45.0), (70.2, 44.6), (71.3, 43.6), (72.3, 42.8), (71.0, 42.3),
+               (70.0, 41.5), (69.3, 41.0), (68.6, 40.9), (67.8, 41.6), (67.0, 42.8)]
+# today: Turkistan region + Zhetysu (stylised)
+KANGLY_TODAY_AREA = [(66.3, 44.4), (66.8, 43.2), (68.0, 42.2), (68.7, 41.0), (69.7, 41.9), (70.9, 42.3), (72.8, 42.7),
+                     (74.5, 43.0), (76.5, 43.0), (78.5, 43.0), (80.1, 42.4), (80.2, 44.0), (79.6, 45.0), (78.0, 45.5),
+                     (76.0, 46.0), (74.5, 45.7), (72.5, 45.2), (70.5, 45.0), (68.6, 45.3), (67.5, 45.0)]
+WOOD = (150, 96, 52)
+WOOD_D = (98, 60, 32)
+
+
+def cart_wheel(center, r=1.45, spin=0.0, n_rim=18, spokes=8, side=1):
+    """Tall spoked wooden wheel (қаңлы арба) in the x-y plane at z=center.z."""
+    c = np.asarray(center, float)
+    P = []
+    pts = [c + np.array([math.cos(spin + 2 * math.pi * i / n_rim) * r, math.sin(spin + 2 * math.pi * i / n_rim) * r, 0])
+           for i in range(n_rim + 1)]
+    for a, b in zip(pts[:-1], pts[1:]):
+        P.append(rod(a, b, 0.11, WOOD_D, n=6))
+    for i in range(spokes):
+        ang = spin + 2 * math.pi * i / spokes
+        P.append(rod(c, c + np.array([math.cos(ang) * r * 0.96, math.sin(ang) * r * 0.96, 0]), 0.05, WOOD, n=5))
+    P.append(cylinder(0.24, 0.24, 0.5, WOOD_D, n=10).rot("x", math.pi / 2 * side).move(c))
+    return P
+
+
+def cart(t=0.0, pos=(0, 0, 0), heading=0.0, speed=1.0, s=1.0, load=True, horse=True, robe=RED):
+    """Two-wheeled high cart pulled by a horse with a rider. Moves along +x when heading=0; wheels roll with
+    distance travelled (t*speed)."""
+    r = 1.45
+    spin = -(t * speed) / r
+    P = []
+    for z, sd in ((1.05, 1), (-1.05, -1)):
+        P += cart_wheel((0, r, z), r, spin, side=sd)
+    P.append(rod((0, r, -1.3), (0, r, 1.3), 0.08, WOOD_D, n=6))                   # axle
+    P.append(box(2.8, 0.18, 1.9, WOOD).move((0.1, r + 0.35, 0)))                  # bed
+    for z in (0.95, -0.95):                                                       # side rails
+        P.append(box(2.8, 0.45, 0.1, WOOD_D).move((0.1, r + 0.65, z)))
+    for z in (0.45, -0.45):                                                       # shafts to the horse
+        P.append(rod((1.4, r + 0.3, z), (3.6, r - 0.15, z * 0.7), 0.07, WOOD_D, n=6))
+    if load:
+        P.append(sphere(0.62, CREAM, 10, 7).scale((1.25, 0.7, 1.0)).move((-0.4, r + 0.85, 0.2)))
+        P.append(sphere(0.5, (196, 160, 110), 10, 7).scale((1.1, 0.75, 1.0)).move((0.6, r + 0.8, -0.25)))
+        P.append(box(0.7, 0.5, 0.6, RED_D).move((0.75, r + 0.7, 0.35)))
+    if horse:
+        P += horseman(t * 0.55 * speed, (4.9, 0, 0), heading=0.0, gallop=0.35, s=0.95, robe=robe)
+    for p in P:
+        p.scale(s).rot("y", heading).move(pos)
+    return P
