@@ -31,7 +31,9 @@
     "Масқар"
    ],
    "hl": "Беріш",
-   "first_at": "Беріш,"
+   "first_at": "Беріш,",
+   "wide": true,
+   "dist": 1.12
   },
   {
    "scene": "tree_fan",
