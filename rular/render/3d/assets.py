@@ -686,3 +686,13 @@ def cart(t=0.0, pos=(0, 0, 0), heading=0.0, speed=1.0, s=1.0, load=True, horse=T
     for p in P:
         p.scale(s).rot("y", heading).move(pos)
     return P
+
+
+# ------------------------------------------------------------ episode 13 (Беріш) additions
+# Volga (Еділ) lower course west of the Kazakh border, ending at the stylised Caspian shore
+RIVERS.update({
+    "Еділ": [(44.4, 50.6), (45.0, 49.9), (45.6, 49.3), (46.1, 48.9), (46.6, 48.6)],
+})
+# Volga–Ural interfluve north of the Caspian = Bukey (Inner) Horde lands (approximate, stylised — not a precise border)
+BERISH_AREA = [(46.7, 48.7), (47.2, 49.3), (47.0, 49.9), (48.2, 50.5), (49.5, 50.8), (50.8, 51.15), (51.4, 51.1),
+               (51.6, 50.3), (51.3, 49.3), (51.6, 48.3), (51.9, 47.2), (50.6, 46.95), (49.4, 46.6), (48.6, 47.0), (48.0, 47.8)]
