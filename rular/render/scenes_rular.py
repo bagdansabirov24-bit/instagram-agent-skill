@@ -335,8 +335,8 @@ def banner_word(ctx):
 def tree_two(ctx):
     sh, T = ctx["shot"], ctx["t"]
     root = A.TreeNode(sh["root"], (0, 0.6, 0), appear=-1, r=0.65, color=A.GOLD, hl=True)
-    a = A.TreeNode(sh["children"][0], (-2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][0], 2) - 0.35, r=0.55)
-    b = A.TreeNode(sh["children"][1], (2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][1], 3) - 0.35, r=0.55)
+    a = A.TreeNode(sh["children"][0], (-2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][0].split()[0], 2) - 0.35, r=0.55)
+    b = A.TreeNode(sh["children"][1], (2.6, 4.4, 0), root, appear=word_time(ctx, sh["children"][1].split()[0], 3) - 0.35, r=0.55)
     nodes = [root, a, b]
     ms = A.tree_meshes(nodes, T) + _ground_disc() + A.mountains(seed=5)
     p = ease(ctx["p"])

@@ -104,6 +104,22 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
         for p in parts:
             p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
         return out
+    if tamga == "bosaga":
+        # Қоңырат: таңбасы — «босаға» (есік жақтауы), «П» тәрізді (kaz.nur.kz; sputnik.kz; ketpe.com; e-history.kz).
+        # Exact proportions not given -> generic П: two raised gold posts + a lintel on top.
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        # local 2D coords: +y is down after the x-rotation used for the other tamgas -> lintel at negative y
+        for k, pts in enumerate([[(-0.95, -0.95), (0.95, -0.95), (0.95, -0.6), (-0.95, -0.6)],
+                                  [(-0.95, -0.6), (-0.62, -0.6), (-0.62, 1.0), (-0.95, 1.0)],
+                                  [(0.62, -0.6), (0.95, -0.6), (0.95, 1.0), (0.62, 1.0)]]):
+            m = extrude(pts, 0.24, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42))
+            m.layer = 3; parts.append(m)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     if tamga == "circle":
         parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
                  cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
@@ -696,3 +712,12 @@ RIVERS.update({
 # Volga–Ural interfluve north of the Caspian = Bukey (Inner) Horde lands (approximate, stylised — not a precise border)
 BERISH_AREA = [(46.7, 48.7), (47.2, 49.3), (47.0, 49.9), (48.2, 50.5), (49.5, 50.8), (50.8, 51.15), (51.4, 51.1),
                (51.6, 50.3), (51.3, 49.3), (51.6, 48.3), (51.9, 47.2), (50.6, 46.95), (49.4, 46.6), (48.6, 47.0), (48.0, 47.8)]
+
+
+# ------------------------------------------------------------ episode 14 additions (Қоңырат)
+# Karatau – middle Syr Darya – lower Chu (approximate 19th-c. area of the Kazakh Qongyrat, stylised — not a border)
+KONYRAT_AREA = [(66.3, 44.6), (67.4, 45.3), (68.8, 45.4), (70.0, 44.9), (70.9, 44.0), (70.8, 43.0), (70.2, 42.3),
+                (69.3, 41.9), (68.4, 41.6), (67.8, 42.2), (67.3, 43.3)]
+# today: Turkistan region (stylised outline)
+TURKISTAN_AREA = [(66.6, 44.4), (67.6, 45.4), (68.8, 45.9), (69.9, 45.6), (70.6, 44.6), (70.9, 43.4), (70.6, 42.4),
+                  (69.9, 41.7), (69.0, 40.9), (68.2, 40.7), (67.9, 41.3), (68.1, 42.2), (67.4, 43.3)]
