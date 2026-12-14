@@ -120,6 +120,28 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
         for p in parts:
             p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
         return out
+    if tamga == "ai_tumar":
+        # Шапырашты: таңбалары — «ай» мен «тұмар» (e-history.kz; sputnik.kz; kaz.nur.kz).
+        # Exact drawing not given in sources -> generic: a raised gold crescent (ай) and a small
+        # triangular amulet (тұмар) beside it.
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        cres = []
+        N = 24
+        for i in range(N + 1):   # outer arc, opening to the right
+            a = math.pi * 0.28 + (2 * math.pi - 0.56 * math.pi) * i / N
+            cres.append((-0.25 + 1.05 * math.cos(a), 1.05 * math.sin(a)))
+        for i in range(N, -1, -1):   # inner arc (offset circle)
+            a = math.pi * 0.36 + (2 * math.pi - 0.72 * math.pi) * i / N
+            cres.append((0.05 + 0.82 * math.cos(a), 0.82 * math.sin(a)))
+        m = extrude(cres, 0.24, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42)); m.layer = 3; parts.append(m)
+        tri = [(0.55, 0.42), (1.25, 0.42), (0.9, -0.28)]   # +y is down after rotation -> apex up
+        m = extrude(tri, 0.24, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42)); m.layer = 3; parts.append(m)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     if tamga == "circle":
         parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
                  cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
@@ -721,3 +743,10 @@ KONYRAT_AREA = [(66.3, 44.6), (67.4, 45.3), (68.8, 45.4), (70.0, 44.9), (70.9, 4
 # today: Turkistan region (stylised outline)
 TURKISTAN_AREA = [(66.6, 44.4), (67.6, 45.4), (68.8, 45.9), (69.9, 45.6), (70.6, 44.6), (70.9, 43.4), (70.6, 42.4),
                   (69.9, 41.7), (69.0, 40.9), (68.2, 40.7), (67.9, 41.3), (68.1, 42.2), (67.4, 43.3)]
+
+
+# ------------------------------------------------------------ episode 15 additions (Шапырашты)
+# Northern foothills of the Ile Alatau from Kastek to Turgen, up to the Ile
+# (approximate 19th-c. area of the Shapyrashty per Aristov/Tynyshbaev, stylised — not a precise border)
+SHAPYRASHTY_AREA = [(75.5, 43.08), (76.2, 43.0), (77.0, 43.02), (77.6, 43.08), (78.15, 43.25), (78.2, 43.7), (77.6, 43.9),
+                    (77.0, 44.0), (76.4, 44.15), (75.8, 43.95), (75.35, 43.55)]
