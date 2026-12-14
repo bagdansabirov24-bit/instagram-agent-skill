@@ -31,7 +31,7 @@ def plan(ep, timings):
         subs = [0.0]
         if sh["scene"] == "yurt_question":
             subs.append(next(a for w, a, b in words if w.startswith("Келесі")) - 0.05)
-        elif L > MAX_SUB:
+        elif L > MAX_SUB or (sh["scene"] == "fortress_year" and L > 4.0):   # fortress_year needs both halves (timeline + fortress)
             mid = L / 2
             cands = [a for w, a, b in words if 1.5 < a < L - 1.5]
             if cands:
