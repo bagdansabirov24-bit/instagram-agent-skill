@@ -148,11 +148,11 @@ def cta(img, line, icon, a=1.0, y=1250, size=54):
     f = fit_font(d, line, FONT_XB, size, SAFE_R - 200)
     w = text_w(d, line, f)
     isz = int(size * 0.95)
-    tot = w + 24 + isz
+    tot = w + (24 + isz if icon else 0)
     x = CX - tot / 2 - 30
     yy = y + (1 - a) * 40
     d.rounded_rectangle((x, yy, x + tot + 60, yy + size + 44), 24, fill=(160, 34, 38, int(235 * a)), outline=(236, 184, 64, int(255 * a)), width=4)
-    d.text((x + 30, yy + 18), line, font=f, fill=(255, 255, 255, int(255 * a)))
+    d.text((x + 30, yy + 18 + (size - f.size) * 0.6), line, font=f, fill=(255, 255, 255, int(255 * a)))
     ic = (255, 210, 63, int(255 * a))
     if icon == "bell":
         bell(d, x + 30 + w + 24, yy + 22, isz * 0.85, ic)

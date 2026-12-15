@@ -142,6 +142,19 @@ def emblem(t=0.0, spin=0.0, base=(0, 0, 0), tamga=None, s=1.0):
         for p in parts:
             p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
         return out
+    if tamga == "qos_alip":
+        # Тама: негізгі таңбасы — «қос әліп» / «көсеу» (el.kz — Гродеков, Мейер; e-history.kz — Тарпанова: «ІІ – қос әліп»).
+        # Exact proportions not given -> generic: two parallel raised gold bars.
+        parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
+                 cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
+        parts[1].layer = 2
+        for x in (-0.48, 0.48):
+            m = extrude([(x - 0.19, -1.12), (x + 0.19, -1.12), (x + 0.19, 1.12), (x - 0.19, 1.12)], 0.24, GOLD, GOLD_D).rot("x", math.pi / 2).move((0, 0, 0.42))
+            m.layer = 3; parts.append(m)
+        out = []
+        for p in parts:
+            p.scale(s); p.rot("y", spin); p.move(base); out.append(p)
+        return out
     if tamga == "circle":
         parts = [cylinder(2.2, 2.2, 0.35, GOLD, n=40).rot("x", math.pi / 2),
                  cylinder(1.85, 1.85, 0.42, BLUE_D, n=40).rot("x", math.pi / 2).move((0, 0, 0.01))]
@@ -218,9 +231,10 @@ def horseman(t=0.0, pos=(0, 0, 0), heading=0.0, gallop=1.0, s=1.0, coat=BROWN, r
     P.append(body)
     neck = rod((0.95, 1.7 + bob, 0), (1.45, 2.45 + bob, 0), 0.26, coat, n=8, r1=0.2)
     head = box(0.75, 0.32, 0.3, coat).rot("z", -0.5).move((1.7, 2.45 + bob, 0))
+    ears = [cylinder(0.07, 0.0, 0.24, coat, n=6).move((1.5, 2.68 + bob, z)) for z in (-0.1, 0.1)]
     mane = box(0.12, 0.7, 0.12, BROWN_D).rot("z", -0.6).move((1.12, 2.25 + bob, 0))
     tail = rod((-1.2, 1.7 + bob, 0), (-1.7, 1.0 + bob + 0.1 * math.sin(ph), 0), 0.12, BROWN_D, n=6, r1=0.04)
-    P += [neck, head, mane, tail]
+    P += [neck, head, mane, tail] + ears
     for i, (lx, lz, off) in enumerate([(0.75, 0.25, 0), (0.75, -0.25, 0.5), (-0.75, 0.25, 0.25), (-0.75, -0.25, 0.75)]):
         a = 0.42 * math.sin(ph + off * 2 * math.pi) * gallop
         hip = np.array([lx, 1.25 + bob, lz * 0.8])
@@ -750,3 +764,9 @@ TURKISTAN_AREA = [(66.6, 44.4), (67.6, 45.4), (68.8, 45.9), (69.9, 45.6), (70.6,
 # (approximate 19th-c. area of the Shapyrashty per Aristov/Tynyshbaev, stylised — not a precise border)
 SHAPYRASHTY_AREA = [(75.5, 43.08), (76.2, 43.0), (77.0, 43.02), (77.6, 43.08), (78.15, 43.25), (78.2, 43.7), (77.6, 43.9),
                     (77.0, 44.0), (76.4, 44.15), (75.8, 43.95), (75.35, 43.55)]
+
+
+# ------------------------------------------------------------ episode 16 additions (Тама)
+# Elek – upper/middle Zhaiyq basin (Aktobe and Oral uyezds; approximate 19th-c. area of the Tama, stylised — not a border)
+TAMA_AREA = [(50.2, 49.6), (50.6, 51.0), (52.0, 51.4), (53.6, 51.3), (55.0, 50.9), (56.5, 51.0), (58.0, 50.9), (59.3, 50.5),
+             (59.6, 49.4), (58.4, 48.5), (56.4, 48.4), (54.2, 48.9), (52.2, 49.1)]

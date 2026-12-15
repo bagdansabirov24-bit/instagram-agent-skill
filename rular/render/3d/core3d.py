@@ -1,13 +1,13 @@
 """Tiny toon (cel-shaded) 3D renderer: numpy + PIL, no GPU / Blender needed.
 
-Painter's-algorithm triangle rasteriser with:
+Z-buffer triangle rasteriser (zraster.c via gcc/ctypes; painter's algorithm if gcc is missing) with:
   * perspective camera (look-at), back-face culling, near-plane rejection
   * 3-band cel shading + warm key light + cool fill, depth fog
   * ink outlines from an object-id buffer (silhouettes between parts)
   * procedural sky/ground split at the true horizon
 Used for the «Қазақтың рулары» series (rular/BIBLE.md, style: stylized toon 3D).
 """
-import math
+import ctypes, math, os, subprocess, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -266,6 +266,38 @@ def background(cam, look, W, H):
     return img, hy
 
 
+LAYER_BIAS = 0.004   # higher layers win when (nearly) coplanar: decals, doors, map areas
+
+
+def _load_raster():
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zraster.c")
+    lib = os.path.join(tempfile.gettempdir(), f"zraster_{int(os.path.getmtime(src))}_{os.getuid()}.so")
+    try:
+        if not os.path.exists(lib):
+            tmp = f"{lib}.{os.getpid()}"
+            subprocess.run(["gcc", "-O3", "-ffast-math", "-shared", "-fPIC", src, "-o", tmp, "-lm"], check=True)
+            os.replace(tmp, lib)
+        return ctypes.CDLL(lib).raster
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+_RASTER = _load_raster()
+
+
+def _zraster(tris, bgarr, RW, RH):
+    """tris: list of (pts (n,3,2), z (n,3), col (n,3), id, layer) per mesh -> (img, ids)."""
+    img = np.ascontiguousarray(bgarr.astype(np.uint8)); ids = np.zeros((RH, RW), np.int32); zb = np.zeros((RH, RW), np.float32)
+    if tris:
+        pts = np.ascontiguousarray(np.concatenate([a[0] for a in tris]), np.float64)
+        iz = np.ascontiguousarray(np.concatenate([(1 + LAYER_BIAS * a[4]) / a[1] for a in tris]), np.float64)
+        col = np.ascontiguousarray(np.concatenate([a[2] for a in tris]).astype(np.uint8))
+        mid = np.concatenate([np.full(len(a[0]), a[3], np.int32) for a in tris])
+        pv = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+        _RASTER(len(pts), pv(pts), pv(iz), pv(col), pv(mid), RW, RH, pv(img), pv(ids), pv(zb))
+    return img, ids
+
+
 def render(meshes, cam, look, W, H, ss=1.5, bg=None):
     """Returns PIL RGB image of size (W,H). Renders at W*ss then downsamples."""
     RW, RH = int(W * ss), int(H * ss)
@@ -279,7 +311,7 @@ def render(meshes, cam, look, W, H, ss=1.5, bg=None):
     L = np.asarray(look.light, np.float64); L /= np.linalg.norm(L)
     key, fill = np.asarray(look.key), np.asarray(look.fill)
     fog = np.asarray(look.fog, np.float64)
-    allf = []  # (layer, depth, pts, color, id)
+    allf, tris = [], []  # (layer, depth, pts, color, id)
     for mid, m in enumerate(meshes, start=1):
         if len(m.F) == 0:
             continue
@@ -311,6 +343,9 @@ def render(meshes, cam, look, W, H, ss=1.5, bg=None):
         col = col * (1 - fz) + fog[None] * fz
         col = np.clip(col, 0, 255).astype(np.int64)
         pts = scr[ok]
+        if _RASTER is not None:
+            tris.append((pts, z[ok], col, mid if m.outline else 0, m.layer))
+            continue
         for k in range(len(pts)):
             allf.append((m.layer, -depth[k], pts[k], col[k], mid if m.outline else 0))
     allf.sort(key=lambda a: (a[0], a[1]))
@@ -319,8 +354,11 @@ def render(meshes, cam, look, W, H, ss=1.5, bg=None):
         c = (int(col[0]), int(col[1]), int(col[2]))
         dr.polygon(poly, fill=c, outline=c)
         di.polygon(poly, fill=mid)
+    if _RASTER is not None:
+        img, ida = _zraster(tris, bgarr, RW, RH)
+    else:
+        ida = np.asarray(idimg)
     out = np.asarray(img).astype(np.float64)
-    ida = np.asarray(idimg)
     e = np.zeros(ida.shape, bool)
     e[:, 1:] |= (ida[:, 1:] != ida[:, :-1]) & ((ida[:, 1:] > 0) | (ida[:, :-1] > 0))
     e[1:, :] |= (ida[1:, :] != ida[:-1, :]) & ((ida[1:, :] > 0) | (ida[:-1, :] > 0))

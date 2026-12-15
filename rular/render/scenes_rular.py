@@ -712,13 +712,13 @@ def camel_legend(ctx):
     if sh.get("mode", "walk") == "walk":
         ms = A.mountains(seed=61, base_h=17) + A.hills(seed=62) + A.grass_tufts(seed=63, n=60, area=(-20, 30, -12, 8))
         x = -5 + T * 1.25
-        ms += A.camel(T, (x, 0, -1), heading=0.0, walk=1.0, s=0.9)
+        ms += A.camel(T, (x, 0, -1), heading=0.0, walk=1.0, s=0.9, color=tuple(sh.get("camel", (244, 238, 224))))
         cam = Camera(lerp((x - 7.0, 2.2, 13.5), (x + 5.0, 2.8, 12.0), p), (x + 0.8, 2.6, -1), 44)
         labels = [(sh["label"], np.array([x + 0.8, 5.6, -1]), _fade(T, 0.3, 2), True)]
         return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
     kn = ease(min(1, max(0, (T - 0.6) / 1.6)))
     ms = A.mausoleum((0, 0, -6), 1.0) + A.mountains(seed=64, base_h=20) + A.grass_tufts(seed=65, n=40, area=(-16, 16, -2, 12))
-    ms += A.camel(T, (-2.6, 0, -0.2), heading=0.25, kneel=kn, walk=0.0, s=0.75)
+    ms += A.camel(T, (-2.6, 0, -0.2), heading=0.25, kneel=kn, walk=0.0, s=0.75, color=tuple(sh.get("camel", (244, 238, 224))))
     eye = lerp((9.0, 1.4, 18.0), (5.0, 6.0, 14.5), p)
     cam = Camera(eye, lerp((0, 2.6, -3), (-0.5, 4.0, -4), p), 46)
     labels = [(sh["label"], np.array([0, 9.2, -6]), _fade(T, word_time(ctx, sh.get("needle", ""), 0.4) - 0.2, 2), True)]
@@ -857,3 +857,36 @@ def cart_legend(ctx):
 
 
 SCENES.update({"cart_legend": cart_legend})
+
+
+# ------------------------------------------------------------ episode 16 additions (Тама)
+def banner_charge(ctx):
+    """A host of riders follows a standard-bearer across the steppe (no violence shown).
+    k=0: low tracking shot beside the standard-bearer, dolly from front 3/4 to side;
+    k=1: crane up and back to reveal the whole host.  Label: shot['label'] at shot['label_at'];
+    optional shot['label2'] at shot['label2_at'] above the host."""
+    sh, T = ctx["shot"], ctx["t"]
+    x = -10.0 + T * 3.2
+    ms = A.mountains(seed=161, base_h=19) + A.hills(seed=162) + A.grass_tufts(seed=163, n=90, area=(-26, 46, -18, 9))
+    ms += A.horseman(T, (x, 0, 0), heading=0.0, gallop=1.0, s=1.1, robe=A.RED)
+    # the great banner, carried upright by the leader
+    b = 0.09 * math.sin(4 * math.pi * 1.8 * T)
+    top = np.array([x - 0.15, 5.9 + b, 0.45])
+    ms.append(A.rod((x + 0.35, 2.2 + b, 0.45), tuple(top), 0.07, A.BROWN_D, n=6))
+    ms.append(A.rod(tuple(top), tuple(top + np.array([0, 0.45, 0])), 0.14, A.GOLD, n=6, r1=0.0))
+    ms += A.banner_cloth(T, top + np.array([0, -0.08, 0]), w=2.3, h=1.25, color=A.BLUE_D, dirx=-1)
+    robes = [A.BLUE_D, A.RED_D, A.BROWN, A.RED]
+    for i in range(8):
+        row, side = i // 2 + 1, -1 if i % 2 else 1
+        ms += A.horseman(T + i * 0.29, (x - 2.2 - row * 2.1, 0, side * (0.9 + row * 1.0) - 1.2), heading=0.0, gallop=1.0,
+                         s=0.9, robe=robes[i % 4], flag=(i % 3 == 0))
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((x + 11.0, 1.2, 8.5), (x + 4.0, 1.8, 13.0), p), (x - 1.0, 3.2, 0), 46)
+    else:
+        cam = Camera(lerp((x + 4.0, 1.8, 13.0), (x + 9.0, 8.5, 17.5), p), lerp((x - 1.0, 3.2, 0), (x - 3.5, 2.2, -1), p), 46)
+    labels = [(sh["label"], np.array([x - 0.8, 7.3, 0.4]), _fade(T, word_time(ctx, sh.get("label_at", ""), 0.4) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"banner_charge": banner_charge})

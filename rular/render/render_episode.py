@@ -27,11 +27,20 @@ def plan(ep, timings):
     n = len(ep["shots"])
     for i, (sh, tm) in enumerate(zip(ep["shots"], timings)):
         words = [(w, a / TEMPO, b / TEMPO) for w, a, b in tm["words"]]
+        # voice.py drops stand-alone dashes from the timings; show them in the subtitles after the previous word
+        toks = []
+        for tok in sh["text"].split():
+            if any(ch.isalnum() for ch in tok):
+                toks.append(tok)
+            elif toks:
+                toks[-1] += " " + tok
+        if len(toks) == len(words):
+            words = [(tok, a, b) for tok, (_, a, b) in zip(toks, words)]
         L = tm["dur"] / TEMPO + (TAIL if i == n - 1 else GAP)
         subs = [0.0]
         if sh["scene"] == "yurt_question":
             subs.append(next(a for w, a, b in words if w.startswith("Келесі")) - 0.05)
-        elif L > MAX_SUB or (sh["scene"] == "fortress_year" and L > 4.0):   # fortress_year needs both halves (timeline + fortress)
+        elif L > MAX_SUB or (sh["scene"] in ("fortress_year", "timeline_caravan") and L > 4.0):   # fortress_year needs both halves (timeline + fortress)
             mid = L / 2
             cands = [a for w, a, b in words if 1.5 < a < L - 1.5]
             if cands:
