@@ -59,14 +59,54 @@ def silences(x, sr, thr=0.01, min_len=0.09):
     return out
 
 
-def word_weight(piper_bin, model, word, tmp):
-    clean = re.sub(r"[«»\"()]", "", word)
-    clean = re.sub(r"[,.!?:;—…]+$", "", clean) or word
-    if not re.search(r"\w", clean):
-        return 0.0
-    _piper(piper_bin, model, clean, tmp)
-    x, sr = read_wav(tmp)
-    return len(trim(x, sr)) / sr
+def align(x, sr, text):
+    """Word timings by dynamic programming: every real pause is matched to a word boundary (preferably one with
+    punctuation or a dash), so that word lengths stay proportional to their letters. Returns [(word, t0, t1)]."""
+    words, brk = [], []
+    for tok in WORD_RE.findall(text):
+        if re.search(r"\w", tok):
+            words.append(tok); brk.append(bool(re.search(r"[,.!?:;—…][»\")]*$", tok)))
+        elif words:
+            brk[-1] = True          # stand-alone dash = pause after the previous word
+    n, dur = len(words), len(x) / sr
+    wt = [0.10 + 0.055 * len(re.sub(r"\W", "", w)) for w in words]
+    cum = np.concatenate([[0], np.cumsum(wt)])
+    gaps = [g for g in silences(x, sr, min_len=0.05) if g[0] > 0.08 and g[1] < dur - 0.08]
+    lead = next((g[1] for g in silences(x, sr, min_len=0.05) if g[0] <= 0.08), 0.0)
+    sc = (dur - lead - sum(b - a for a, b in gaps)) / cum[-1]
+    pts = [(0.0, lead)] + gaps + [(dur, dur)]
+    m = len(pts)
+    cost = np.full((n + 1, m), np.inf); back = {}
+    cost[0, 0] = 0
+    for j in range(1, m):
+        for i in range(1, n + 1):
+            if (j == m - 1) != (i == n):
+                continue
+            for j0 in range(j):
+                skipped = sum((b - a) for a, b in pts[j0 + 1:j])
+                t0, t1 = pts[j0][1], pts[j][0]
+                for i0 in range(i):
+                    if not np.isfinite(cost[i0, j0]):
+                        continue
+                    exp = sc * (cum[i] - cum[i0])
+                    c = (t1 - t0 - skipped - exp) ** 2 / exp
+                    c += sum((b - a - 0.05) * 3 for a, b in pts[j0 + 1:j] if b - a > 0.1)   # long pause inside a word
+                    c += 0.03 * sum(brk[i0:i - 1])                                          # punctuation without a pause
+                    if j < m - 1 and not brk[i - 1]:
+                        c += 0.05 + 0.8 * (pts[j][1] - pts[j][0])                           # pause without punctuation
+                    c += cost[i0, j0]
+                    if c < cost[i, j]:
+                        cost[i, j] = c; back[i, j] = (i0, j0)
+    path, st = [], (n, m - 1)
+    while st != (0, 0):
+        path.append((back[st], st)); st = back[st]
+    out = []
+    for (i0, j0), (i, j) in path[::-1]:
+        t0, t1 = pts[j0][1], pts[j][0]
+        for k in range(i0, i):
+            u0 = (cum[k] - cum[i0]) / (cum[i] - cum[i0]); u1 = (cum[k + 1] - cum[i0]) / (cum[i] - cum[i0])
+            out.append((words[k], round(float(t0 + (t1 - t0) * u0), 3), round(float(t0 + (t1 - t0) * u1), 3)))
+    return out
 
 
 def synth_shot(piper_bin, model, text, out_wav, tmpdir):
@@ -74,40 +114,8 @@ def synth_shot(piper_bin, model, text, out_wav, tmpdir):
     _piper(piper_bin, model, text, raw)
     x, sr = read_wav(raw)
     x = trim(x, sr, pad=0.06)
-    dur = len(x) / sr
-    words = WORD_RE.findall(text)
-    words = [w for w in words if re.search(r"\w", w)] if any(re.search(r"\w", w) for w in words) else words
-    # segments between punctuation breaks
-    segs, cur = [], []
-    for w in words:
-        cur.append(w)
-        if BREAK_RE.search(w[-1:]) or w.endswith("»,") or w.endswith("»!"):
-            segs.append(cur); cur = []
-    if cur:
-        segs.append(cur)
-    weights = {}
-    for w in set(words):
-        weights[w] = max(0.08, word_weight(piper_bin, model, w, os.path.join(tmpdir, "w.wav")))
-    # internal pauses; choose the len(segs)-1 longest as segment boundaries
-    gaps = [g for g in silences(x, sr) if 0.05 < g[0] and g[1] < dur - 0.05]
-    gaps = sorted(sorted(gaps, key=lambda g: g[1] - g[0], reverse=True)[:len(segs) - 1])
-    bounds = [0.0]
-    for g in gaps:
-        bounds += [g[0], g[1]]
-    bounds.append(dur)
-    spans = [(bounds[2 * i], bounds[2 * i + 1]) for i in range(len(bounds) // 2)]
-    if len(spans) != len(segs):  # fallback: whole duration, weights only
-        segs, spans = [words], [(0.0, dur)]
-    timings = []
-    for seg, (a, b) in zip(segs, spans):
-        tot = sum(weights[w] for w in seg)
-        t = a
-        for w in seg:
-            d = (b - a) * weights[w] / tot
-            timings.append((w, round(t, 3), round(t + d, 3)))
-            t += d
     write_wav(out_wav, x, sr)
-    return dur, timings
+    return len(x) / sr, align(x, sr, text)
 
 
 def postprocess(in_wav, out_wav):

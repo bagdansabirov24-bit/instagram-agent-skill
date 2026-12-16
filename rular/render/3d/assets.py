@@ -770,3 +770,30 @@ SHAPYRASHTY_AREA = [(75.5, 43.08), (76.2, 43.0), (77.0, 43.02), (77.6, 43.08), (
 # Elek – upper/middle Zhaiyq basin (Aktobe and Oral uyezds; approximate 19th-c. area of the Tama, stylised — not a border)
 TAMA_AREA = [(50.2, 49.6), (50.6, 51.0), (52.0, 51.4), (53.6, 51.3), (55.0, 50.9), (56.5, 51.0), (58.0, 50.9), (59.3, 50.5),
              (59.6, 49.4), (58.4, 48.5), (56.4, 48.4), (54.2, 48.9), (52.2, 49.1)]
+
+
+# ------------------------------------------------------------ episode 17 (Уақ) additions
+# Irtysh banks from Semey down to Pavlodar (Andreev 1785: the Uak volost between the Irtysh outposts) — stylised
+UAK_AREA = [(81.4, 50.9), (81.0, 49.9), (79.6, 49.9), (78.2, 50.5), (76.9, 51.2), (75.7, 52.0), (75.2, 52.9), (76.0, 53.5),
+            (77.4, 53.2), (78.6, 52.2), (79.8, 51.4)]
+# Today: Pavlodar, North and East Kazakhstan (stylised band, not a precise border)
+UAK_TODAY_AREA = [(66.6, 54.3), (68.2, 54.9), (70.4, 55.0), (72.4, 54.0), (74.4, 53.3), (76.4, 53.9), (77.9, 53.1), (79.8, 51.3),
+                  (81.5, 50.9), (83.2, 50.8), (84.6, 49.8), (83.4, 48.9), (81.4, 49.1), (79.4, 49.7), (77.4, 50.5), (75.4, 51.6),
+                  (72.8, 52.6), (70.0, 53.3), (67.4, 53.4)]
+
+BRONZE = (150, 104, 58)
+GRANITE = (128, 118, 116)
+
+
+def monument_rider(pos=(0, 0, 0), s=1.0, rot=0.0):
+    """Generic equestrian monument: one-tone bronze rider with a banner on a stepped granite plinth (not a copy of a real statue)."""
+    out = []
+    for (w, h, d), y in (((6.4, 0.4, 4.4), 0.2), ((5.4, 0.4, 3.4), 0.6), ((4.2, 2.6, 2.1), 2.1), ((4.6, 0.3, 2.5), 3.55)):
+        out.append(box(w, h, d, GRANITE).move((0, y, 0)))
+    rider = horseman(0.12, (0, 3.7, 0), heading=0.0, gallop=0.35, s=1.15, flag=True)
+    for m in rider:
+        m.C[:] = BRONZE
+    out += rider
+    for m in out:
+        m.scale(s); m.rot("y", rot); m.move(pos)
+    return out

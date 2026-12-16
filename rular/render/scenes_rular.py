@@ -5,7 +5,7 @@ ctx: t (s from shot start), dur, k (sub-shot index), p (0..1 sub-shot progress),
 import math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "3d"))
-from core3d import Camera, Look, lerp, ease, cylinder, sphere, box
+from core3d import Camera, Look, Mesh, lerp, ease, cylinder, sphere, box
 import assets as A
 
 DAY = Look(sun=(-0.35, 0.18, -1))
@@ -890,3 +890,77 @@ def banner_charge(ctx):
 
 
 SCENES.update({"banner_charge": banner_charge})
+
+
+# ------------------------------------------------------------ episode 17 additions (Уақ)
+def ring_break(ctx):
+    """Legend: a khan's banner stands inside a closed ring of riders; after the third call (a golden wave on the
+    ground for each call, from shot['call_at']) one rider gallops out and the ring opens (no violence shown).
+    k=0: crane down + orbit over the closed ring; k=1: tracking shot of the rider leaving through the gap.
+    Label shot['label'] over the khan's banner, shot['label2'] over the rider at shot['break_at']."""
+    sh, T = ctx["shot"], ctx["t"]
+    tb = word_time(ctx, sh["break_at"], ctx["dur"] * 0.6) - 0.15
+    tc = word_time(ctx, sh["call_at"], 1.5)
+    g = max(0.0, T - tb)
+    ms = A.mountains(seed=171, base_h=18) + A.grass_tufts(seed=172, n=60, area=(-24, 24, -24, 24))
+    ms += A.banner(T, (0, 0, 0), 0.8, color=A.RED)
+    for i, (x, z) in enumerate(((-2.2, -1.6), (-2.4, 1.4), (0.6, -2.4))):
+        ms += A.horseman(T * 0.4 + i, (x, 0, z), heading=0.3 * i, gallop=0.1, s=0.8, robe=[A.BLUE_D, A.BROWN, A.RED_D][i])
+    for j in range(3):     # three calls
+        u = (T - tc - 0.6 * j) / 1.3
+        if 0 < u < 1:
+            r = 1.5 + 8.5 * u
+            w = 0.28 * (1 - u) + 0.04
+            V, F = [], []
+            for q in range(49):
+                a = 2 * math.pi * q / 48
+                V += [(r * math.cos(a), 0.06, r * math.sin(a)), ((r + w) * math.cos(a), 0.06, (r + w) * math.sin(a))]
+            for q in range(48):
+                F += [(2 * q, 2 * q + 1, 2 * q + 3), (2 * q, 2 * q + 3, 2 * q + 2)]
+            ms.append(Mesh(V, F, (255, 214, 96), shade="flat", outline=False, double=True, layer=1))
+    n = 12
+    op = ease(min(1.0, g / 1.4))
+    for i in range(n):     # the ring; the gap opens around angle 0 (+x)
+        a = 2 * math.pi * (i + 0.5) / n
+        if a > math.pi:
+            a -= 2 * math.pi
+        a += math.copysign(0.62 * op * max(0.0, 1 - abs(a) / 2.2), a)
+        r = 10.0 + 0.5 * (i % 2)
+        ms += A.horseman(T * 0.5 + i * 0.27, (math.cos(a) * r, 0, -math.sin(a) * r), heading=a + math.pi, gallop=0.15, s=0.85,
+                         coat=(84, 78, 80), robe=[(92, 86, 96), (70, 74, 84)][i % 2])
+    bx = 1.8 + (0.0 if g <= 0 else 5.2 * g * min(1.0, 0.45 + g * 0.6))
+    ms += A.horseman(T, (bx, 0, 0.6), heading=0.0, gallop=1.0 if g > 0 else 0.1, s=1.05, robe=A.BLUE_D, flag=True)
+    p = ease(ctx["p"])
+    if g <= 0:
+        q = ease(min(1.0, T / max(tb, 1e-6)))
+        eye = orbit((0, 0, 0), lerp(30.0, 19.0, q), float(lerp(0.9, 0.45, q)), lerp(17.0, 7.5, q))
+        cam = Camera(eye, (0, 1.8, 0), 46)
+    else:                  # continuous move from the orbit into a tracking shot
+        q = ease(min(1.0, g / 1.6))
+        e0 = orbit((0, 0, 0), 19.0, 0.45, 7.5)
+        eye = lerp(e0, (bx + 9.5, 2.0, 9.5), q)
+        cam = Camera(eye, lerp((0, 1.8, 0), (bx - 0.5, 2.6, 0), q), 46)
+    labels = [(sh["label"], np.array([0.6, 6.6, 0]), _fade(T, word_time(ctx, sh.get("label_at", ""), 0.4) - 0.2, 2) * (1 - min(1, g * 2)), False)]
+    if g > 0:
+        labels.append((sh["label2"], np.array([bx, 6.0, 0.6]), min(1, g * 2.5), True))
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def monument_orbit(ctx):
+    """Generic bronze equestrian monument on a city square at dusk: low crane up + orbit. Label: shot['label'] at shot['needle']."""
+    sh, T = ctx["shot"], ctx["t"]
+    p = ease(ctx["t"] / max(ctx["dur"], 1e-6))
+    ms = A.monument_rider((0, 0, 0), 1.0, 0.0) + A.mountains(seed=175, z0=-80, base_h=7)
+    ms.append(cylinder(9.0, 9.0, 0.12, (196, 178, 158), n=40, layer=0, outline=False))
+    for a in range(8):
+        an = math.pi * (a + 0.5) / 4
+        if math.sin(an) > 0.5:      # keep the view from the camera side clear
+            continue
+        ms += A.banner(T + a, (math.cos(an) * 8.2, 0, math.sin(an) * 8.2), 0.42, color=A.SKY if a % 2 else A.GOLD_D)
+    eye = orbit((0, 4.0, 0), lerp(19.0, 16.0, p), float(lerp(0.75, -0.3, p)), lerp(-2.6, 1.5, p))
+    cam = Camera(eye, (0, 4.6, 0), 46)
+    labels = [(sh["label"], np.array([0, 2.3, 1.1]), _fade(T, word_time(ctx, sh.get("needle", ""), 0.4) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"ring_break": ring_break, "monument_orbit": monument_orbit})
