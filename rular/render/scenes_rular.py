@@ -623,7 +623,8 @@ def map_area(ctx):
     sh, T = ctx["shot"], ctx["t"]
     area = getattr(A, sh["area"])
     hl = _fade(T, word_time(ctx, sh.get("needle", ""), 1) - 0.2, 1.5)
-    ms = A.kz_map(T, hl, area=area, rivers=tuple(sh.get("rivers", ["Сырдария"])), lakes=tuple(getattr(A, l) for l in sh.get("lakes", [])))
+    ms = A.kz_map(T, hl, area=area, rivers=tuple(sh.get("rivers", ["Сырдария"])), lakes=tuple(getattr(A, l) for l in sh.get("lakes", [])),
+                  area_color=tuple(sh["area_color"]) if sh.get("area_color") else None)
     labels = []
     if hl > 0 and sh.get("area_label"):
         nm, lo, la = sh["area_label"]; x, z = A.ll(lo, la)
@@ -641,9 +642,13 @@ def map_area(ctx):
         if T > tw - 0.3:
             rise = _fade(T, tw - 0.3, 2.5)
             x, z = A.ll(lo, la)
-            ms += A.pin((x, z), rise)
+            ps = sh.get("pin_scale", 1.0)      # close-up maps need smaller pins
+            pm = A.pin((x, z), rise)
+            for m in pm:
+                m.move((-x, -0.35, -z)); m.scale(ps); m.move((x, 0.35, z))
+            ms += pm
             lx, lz = A.ll(lo + dlo, la + dla)
-            labels.append((nm, np.array([lx, 1.9, lz]), rise, False))
+            labels.append((nm, np.array([lx, 0.35 + 1.55 * sh.get("pin_scale", 1.0), lz]), rise, False))
     p = ease(ctx["p"])
     c = np.array([*A.ll(*sh.get("center", (67.0, 48.0)))])
     zm = sh.get("zoom", 1.0)
@@ -964,3 +969,58 @@ def monument_orbit(ctx):
 
 
 SCENES.update({"ring_break": ring_break, "monument_orbit": monument_orbit})
+
+
+# ------------------------------------------------------------ episode 18 additions (Суан)
+def trench_pass(ctx):
+    """A mountain pass closed by a dug trench and rampart, defenders with banners behind it (no violence shown).
+    k=0: crane down from above the pass to the trench; k=1: low dolly along the rampart, then up to the batyr.
+    Label shot['label'] at label_at, shot['label2'] over the leading rider at label2_at."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.mountains(seed=181, base_h=20) + A.grass_tufts(seed=182, n=40, area=(-9, 9, 2, 14)) + A.trench(9.5, 0.0)
+    for x, z, r, h, ro in ((-15, -2, 6.5, 13, 0.2), (-19, -12, 8, 17, 0.9), (15.5, -3, 6.5, 12, 0.5), (20, -13, 8, 18, 0.1)):
+        ms += A._rock(x, z, r, h, ro)
+    for i in range(7):
+        ms += A.horseman(T * 0.5 + i * 0.4, (-7.2 + i * 2.4, 0, -5.4 - (i % 2) * 1.8), heading=-math.pi / 2 + 0.25 * (i % 3 - 1), gallop=0.12, s=0.9,
+                         robe=[A.RED, A.BLUE_D, A.BROWN, A.RED_D][i % 4], flag=(i in (1, 5)))
+    t2 = word_time(ctx, sh["label2_at"], 99) - 0.3
+    ms += A.banner(T, (2.2, 0, -3.4), 0.75, color=A.BLUE_D)
+    ms += A.horseman(T, (0, 0, -3.6), heading=-math.pi / 2 + 0.5, gallop=0.12, s=1.15, robe=A.RED)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((5.0, 15.0, 21.0), (2.5, 4.5, 12.5), p), lerp((0, 1.0, -4), (0, 1.6, -2.5), p), 48)
+    else:
+        cam = Camera(lerp((-5.5, 2.4, 10.0), (2.6, 2.6, 7.0), p), lerp((-1.5, 1.8, -3), (0.5, 2.8, -3.6), p), 46)
+    labels = [(sh["label"], np.array([0, 5.6, -7.0]), _fade(T, word_time(ctx, sh["label_at"], 0.5) - 0.2, 2) * (1 - _fade(T, t2 - 0.4, 3)), False),
+              (sh["label2"], np.array([0, 5.1, -3.6]), _fade(T, t2, 2.5), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def letter_scroll(ctx):
+    """A royal charter unrolls in the steppe (k=0: push-in with crane down), k=1: slow orbit. Label at label_at."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.scroll(ease(min(1.0, 0.05 + T / 1.8)), (0, 0.6, 0)) + A.mountains(seed=185, base_h=15) + A.grass_tufts(seed=186, n=40, area=(-12, 12, -10, 5))
+    ms += A.yurt((-8, 0, -10), 1.2, 0.3) + A.yurt((8.5, 0, -12), 1.2, -0.3)
+    for i, x in enumerate((-4.6, 4.6)):
+        ms += A.banner(T + i, (x, 0, -2.0), 0.7, color=[A.BLUE_D, A.RED][i])
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((-3.5, 8.5, 18.0), (0.6, 4.2, 12.5), p), (0, 4.0, 0), 46)
+    else:
+        cam = Camera(orbit((0, 4.0, 0), lerp(12.5, 14.0, p), float(lerp(0.05, 0.6, p)), lerp(0.2, 2.2, p)), (0, 4.0, 0), 46)
+    labels = [(sh["label"], np.array([0, 3.1, 0.4]), _fade(T, word_time(ctx, sh["label_at"], 1) - 0.2, 2.5), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+def easel_orbit(ctx):
+    """A painter's easel with a landscape canvas in the foothills: crane down + orbit, then push-in to the canvas."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.easel((0, 0, 0), 1.0) + A.mountains(seed=191, z0=-50, base_h=20) + A.hills(seed=192) + A.grass_tufts(seed=193, n=60, area=(-14, 14, -12, 6))
+    ms += A.yurt((-7.5, 0, -9), 1.2, 0.4) + A.horseman(T * 0.5, (7 - T * 0.25, 0, -10), heading=math.pi, gallop=0.3, s=0.9, robe=A.BLUE_D)
+    q = ease(T / max(ctx["dur"], 1e-6))
+    cam = Camera(orbit((0, 3.0, 0), lerp(15.5, 10.5, q), float(lerp(-0.75, 0.25, q)), lerp(4.0, 0.6, q)), (0, lerp(2.8, 3.3, q), 0), 46)
+    labels = [(sh["label"], np.array([0, 5.9, 0]), _fade(T, word_time(ctx, sh["label_at"], 1) - 0.2, 2.5), True)]
+    return dict(meshes=ms, cam=cam, look=DAY, labels=labels)
+
+
+SCENES.update({"trench_pass": trench_pass, "letter_scroll": letter_scroll, "easel_orbit": easel_orbit})

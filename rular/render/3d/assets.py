@@ -479,7 +479,7 @@ def lls(pts):
     return [ll(*p) for p in pts]
 
 
-def kz_map(t=0.0, highlight=0.0, area=None, rivers=("Сырдария",), lakes=(), river_glow=0.0):
+def kz_map(t=0.0, highlight=0.0, area=None, rivers=("Сырдария",), lakes=(), river_glow=0.0, area_color=None):
     P = []
     P.append(extrude(lls(KZ), 0.35, (222, 182, 110), (150, 104, 56)))
     P.append(extrude(lls(ARAL), 0.38, WATER, WATER))
@@ -503,7 +503,7 @@ def kz_map(t=0.0, highlight=0.0, area=None, rivers=("Сырдария",), lakes=
         # lower Syr Darya / Kazaly / Irgiz area glow (approximate historic area, not a precise border)
         area = SYR_AREA if area is None else area
         h = 0.36 + 0.06 * highlight
-        m = extrude(lls(area), h - 0.35, (246, 176, 70) if area is not SYR_AREA else (250, 214, 120), (226, 150, 60), outline=False).move((0, 0.35, 0))
+        m = extrude(lls(area), h - 0.35, area_color or (246, 176, 70) if area is not SYR_AREA else (250, 214, 120), (226, 150, 60), outline=False).move((0, 0.35, 0))
         m.shade = "flat"; m.layer = 2
         P.append(m)
     return [p for p in P if len(p.F)]
@@ -796,4 +796,77 @@ def monument_rider(pos=(0, 0, 0), s=1.0, rot=0.0):
     out += rider
     for m in out:
         m.scale(s); m.rot("y", rot); m.move(pos)
+    return out
+
+
+# ------------------------------------------------------------ episode 18 additions (Суан)
+# Right bank of the Ili, Khorgos, foothills of the Dzungarian Alatau (stylised — not a precise border)
+SUAN_AREA = [(78.5, 43.98), (79.3, 44.02), (80.15, 43.98), (80.15, 44.35), (80.0, 44.72), (79.3, 44.8), (78.5, 44.6), (78.2, 44.25)]
+
+
+def _rock(x, z, r, h, rot=0.0, col=(150, 120, 104)):
+    m = cylinder(r, r * 0.12, h, col, n=7, caps=True).rot("y", rot).move((x, -0.3, z))
+    m2 = cylinder(r * 0.62, r * 0.1, h * 0.62, tuple(int(c * 0.9) for c in col), n=6, caps=True).rot("y", rot + 0.7).move((x + r * 0.75, -0.3, z + r * 0.35))
+    return [m, m2]
+
+
+def trench(half=9.0, z=0.0):
+    """A dug trench (dark strip) across a pass with an earthen rampart of mounds behind it and wooden stakes."""
+    V = [(-half, 0.05, z - 0.8), (half, 0.05, z - 0.8), (half, 0.05, z + 0.8), (-half, 0.05, z + 0.8)]
+    out = [Mesh(V, [(0, 1, 2), (0, 2, 3)], (62, 42, 32), shade="flat", outline=False, double=True, layer=1)]
+    rng = np.random.default_rng(18)
+    n = int(half * 2 / 1.1)
+    for i in range(n):
+        x = -half + 1.1 * (i + 0.5)
+        out.append(sphere(0.95, (170, 124, 78), 10, 6).scale((1.0, rng.uniform(0.85, 1.1), 0.8)).move((x, 0.05, z - 1.7)))
+        if i % 2 == 0:
+            out.append(rod((x, 0.5, z - 1.3), (x + 0.1, 1.9, z - 0.5), 0.09, BROWN_D, n=6, r1=0.02))
+    return out
+
+
+def easel(pos=(0, 0, 0), s=1.0):
+    """Painter's easel with an original landscape canvas (sky, sun, mountains, steppe, yurt); faces +z."""
+    out = [rod((-1.5, 0, 0.5), (-0.5, 5.2, -0.15), 0.1, BROWN_D, n=6), rod((1.5, 0, 0.5), (0.5, 5.2, -0.15), 0.1, BROWN_D, n=6),
+           rod((0, 0, -1.9), (0, 5.0, -0.2), 0.1, BROWN_D, n=6), box(4.2, 0.18, 0.5, BROWN).move((0, 1.62, 0.3)),
+           box(4.3, 3.1, 0.14, BROWN_D).move((0, 3.25, 0.2))]
+    def flat(poly, col, z):
+        out.append(extrude(poly, 0.02, col, col, outline=False).rot("x", math.pi / 2).move((0, 3.25, z)))
+        out[-1].shade = "flat"
+    W, H = 1.98, 1.4      # local y is down
+    flat([(-W, -H), (W, -H), (W, H), (-W, H)], (132, 186, 214), 0.30)
+    flat([(1.1 + 0.3 * math.cos(a * math.pi / 8), -0.8 + 0.3 * math.sin(a * math.pi / 8)) for a in range(16)], (255, 214, 110), 0.33)
+    flat([(-W, 0.3), (-1.3, -0.65), (-0.7, -0.05), (-0.1, -0.9), (0.6, 0.0), (1.1, -0.35), (W, 0.3)], (112, 116, 168), 0.36)
+    flat([(-0.32, -0.6), (-0.1, -0.9), (0.14, -0.6), (-0.06, -0.5)], (245, 245, 250), 0.39)
+    flat([(-W, 0.25), (W, 0.25), (W, H), (-W, H)], (214, 170, 84), 0.39)
+    flat([(-W, 0.8), (-0.4, 0.62), (W, 0.95), (W, H), (-W, H)], (150, 160, 82), 0.42)
+    flat([(-1.2, 0.7), (-1.2, 0.35), (-0.75, 0.02), (-0.3, 0.35), (-0.3, 0.7)], (250, 244, 230), 0.45)
+    flat([(-0.87, 0.7), (-0.87, 0.4), (-0.63, 0.4), (-0.63, 0.7)], RED, 0.48)
+    for m in out:
+        m.scale(s).move(pos)
+    return out
+
+
+def scroll(open_=1.0, pos=(0, 0, 0), s=1.0):
+    """Royal charter: a parchment unrolling downward between two rods, lines of writing, red wax seal on a ribbon. Faces +z."""
+    h = 0.4 + 4.6 * open_
+    out = [cylinder(0.2, 0.2, 4.6, BROWN_D, n=10).rot("z", math.pi / 2).move((2.3, 6.0, 0)),
+           cylinder(0.2, 0.2, 4.6, BROWN_D, n=10).rot("z", math.pi / 2).move((2.3, 6.0 - h, 0.05))]
+    for y in (6.0, 6.0 - h):
+        for x in (-2.4, 2.4):
+            out.append(sphere(0.28, GOLD, 10, 7).move((x, y, 0.02)))
+    out.append(box(4.0, h, 0.06, (246, 228, 186)).move((0, 6.0 - h / 2, 0)))
+    rng = np.random.default_rng(5)
+    for i in range(8):
+        y = 5.3 - 0.42 * i
+        if 6.0 - y > h - 0.4:
+            break
+        w = 1.4 if i == 0 else rng.uniform(2.7, 3.3)
+        x = 0.0 if i == 0 else -1.65 + w / 2
+        out.append(box(w, 0.16 if i == 0 else 0.1, 0.04, RED_D if i == 0 else (96, 72, 54), outline=False).move((x, y, 0.06)))
+    if open_ > 0.92:
+        g = min(1.0, (open_ - 0.92) / 0.08)
+        out.append(cylinder(0.62 * g, 0.62 * g, 0.16, RED, n=18).rot("x", math.pi / 2).move((1.2, 1.75, 0.08)))
+        out.append(cylinder(0.4 * g, 0.4 * g, 0.2, RED_D, n=18).rot("x", math.pi / 2).move((1.2, 1.75, 0.1)))
+    for m in out:
+        m.scale(s).move(pos)
     return out
