@@ -280,8 +280,9 @@ def tree_fan(ctx):
     for i, nm in enumerate(kids):
         if sh.get("small"):   # many children: wider fan, two alternating rings
             ang = -1.4 + 2.8 * i / max(n - 1, 1)
-            rr = 4.0 if i % 2 == 0 else 7.4
-            pos = (math.sin(ang) * rr * 0.72, 0.6 + math.cos(ang) * rr * 1.1, 0.3 * (i % 2))
+            rings = (4.0, 7.4) if sh.get("rings", 2) == 2 else (3.4, 5.9, 8.4)   # rings=3 for 10+ children
+            rr = rings[i % len(rings)]
+            pos = (math.sin(ang) * rr * 0.72, 0.6 + math.cos(ang) * rr * 1.1, 0.3 * (i % len(rings)))
         else:
             ang = -1.15 + 2.3 * i / max(n - 1, 1)
             rr = 4.4 + (1.0 if n >= 6 and i % 2 else 0.0)   # stagger 6+ children so labels don't collide
@@ -1024,3 +1025,24 @@ def easel_orbit(ctx):
 
 
 SCENES.update({"trench_pass": trench_pass, "letter_scroll": letter_scroll, "easel_orbit": easel_orbit})
+
+
+# ------------------------------------------------------------ episode 19 additions (Байбақты)
+def hill_memorial(ctx):
+    """Memorial on a hill above the steppe: k=0 low crane up from the grass to reveal the hill; k=1 slow orbit around the
+    rotunda with a slight push-in. Label: shot['label'] at shot['label_at']."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.memorial_rotunda((0, 0, 0), 1.0) + A.mountains(seed=197, z0=-90, base_h=9) + A.hills(seed=198, z0=-45)
+    ms += A.grass_tufts(seed=199, n=90, area=(-30, 30, -10, 22))
+    ms += A.banner(T, (-9.5, 0, 9.0), 0.5, color=A.SKY) + A.banner(T + 1.3, (9.5, 0, 9.0), 0.5, color=A.GOLD_D)
+    ms += A.horseman(T * 0.6, (-16 + T * 0.9, 0, 15), heading=0.0, gallop=0.3, s=1.0, robe=A.RED)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((6.0, 1.0, 34.0), (10.0, 9.0, 27.0), p), lerp((0, 5.0, 0), (0, 6.5, 0), p), 46)
+    else:
+        cam = Camera(orbit((0, 6.5, 0), lerp(28.0, 22.0, p), float(lerp(0.35, -0.45, p)), lerp(9.0, 6.0, p)), (0, 7.0, 0), 46)
+    labels = [(sh["label"], np.array([0, 14.0, 0]), _fade(T, word_time(ctx, sh.get("label_at", ""), 0.5) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"hill_memorial": hill_memorial})

@@ -870,3 +870,34 @@ def scroll(open_=1.0, pos=(0, 0, 0), s=1.0):
     for m in out:
         m.scale(s).move(pos)
     return out
+
+
+# ------------------------------------------------------------ episode 19 additions (Байбақты)
+# Middle and lower Zhaiyk (Ural) down to the Caspian (stylised — not a precise border)
+BAIBAKTY_AREA = [(50.7, 51.45), (52.2, 51.5), (53.4, 51.05), (53.6, 50.0), (53.1, 48.8), (52.7, 47.6), (52.4, 46.95),
+                 (51.4, 47.0), (50.9, 48.0), (50.7, 49.2), (50.5, 50.4)]
+# West Kazakhstan Region (stylised outline)
+WKO_AREA = [(46.6, 48.9), (47.3, 49.9), (48.6, 50.6), (50.0, 51.3), (51.4, 51.65), (53.0, 51.6), (54.6, 51.15), (55.0, 50.6),
+            (54.5, 49.8), (53.6, 49.3), (52.6, 49.0), (51.4, 48.8), (49.4, 48.6), (47.5, 48.5)]
+TURQUOISE = (64, 178, 176)
+
+
+def memorial_rotunda(pos=(0, 0, 0), s=1.0):
+    """Generic memorial on a hill: grassy mound, round white platform, ring of columns, yurt-shaped turquoise dome
+    with a golden spire, and a memorial stone in front (stylised, not an exact copy of a real building)."""
+    out = [cylinder(14.0, 6.5, 3.0, (168, 150, 82), n=28, outline=False).move((0, -0.2, 0)),
+           cylinder(5.2, 5.2, 0.5, (236, 228, 214), n=28).move((0, 2.8, 0)),
+           cylinder(4.6, 4.6, 0.3, (220, 210, 196), n=28).move((0, 3.3, 0))]
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        out.append(cylinder(0.26, 0.26, 3.6, WHITE, n=8).move((3.9 * math.cos(a), 3.45, 3.9 * math.sin(a))))
+    out.append(cylinder(4.5, 4.5, 0.45, (236, 228, 214), n=28).move((0, 7.05, 0)))
+    out.append(cylinder(4.1, 1.3, 2.2, TURQUOISE, n=28).move((0, 7.5, 0)))        # yurt-like conical roof
+    out.append(cylinder(1.3, 1.3, 0.35, GOLD, n=16).move((0, 9.7, 0)))            # шаңырақ ring
+    out.append(rod((0, 10.0, 0), (0, 12.6, 0), 0.16, GOLD, n=8, r1=0.02))
+    out.append(sphere(0.36, GOLD, 12, 8).move((0, 10.6, 0)))
+    out.append(box(1.4, 2.2, 0.4, GRANITE).move((0, 4.55, 2.2)))                  # memorial stone
+    out.append(box(0.9, 0.08, 0.05, GOLD, outline=False).move((0, 5.1, 2.42)))
+    for m in out:
+        m.scale(s).move(pos)
+    return out
