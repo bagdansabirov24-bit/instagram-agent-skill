@@ -1046,3 +1046,23 @@ def hill_memorial(ctx):
 
 
 SCENES.update({"hill_memorial": hill_memorial})
+
+
+# ------------------------------------------------------------ episode 20 additions (Тобықты)
+def mosque_crane(ctx):
+    """Generic steppe-town mosque among wooded hills (Karkaraly-like setting, not a replica): k=0 crane up from the
+    grass with a push-in towards the portal, k=1 slow orbit revealing the minaret. Label shot['label'] at label_at."""
+    sh, T = ctx["shot"], ctx["t"]
+    ms = A.mosque((0, 0, -4), 1.0) + A.mountains(seed=201, z0=-60, base_h=14) + A.hills(seed=202, z0=-30)
+    ms += A.grass_tufts(seed=203, n=60, area=(-18, 18, -2, 16))
+    ms += A.yurt((-11, 0, 2), 1.1, 0.4) + A.horseman(T * 0.6, (12 - T * 0.8, 0, 6), heading=math.pi, gallop=0.25, s=0.9, robe=A.BLUE_D)
+    p = ease(ctx["p"])
+    if ctx["k"] == 0:
+        cam = Camera(lerp((7.0, 0.8, 22.0), (4.5, 5.5, 17.0), p), lerp((0, 3.0, -4), (0, 6.0, -4), p), 46)
+    else:
+        cam = Camera(orbit((0, 6.0, -4), lerp(19.0, 16.5, p), float(lerp(0.3, -0.35, p)), 2.5), (0, 6.8, -4), 46)
+    labels = [(sh["label"], np.array([0, 16.0, -4]), _fade(T, word_time(ctx, sh.get("label_at", ""), 0.4) - 0.2, 2), True)]
+    return dict(meshes=ms, cam=cam, look=GOLDEN, labels=labels)
+
+
+SCENES.update({"mosque_crane": mosque_crane})

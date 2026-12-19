@@ -901,3 +901,41 @@ def memorial_rotunda(pos=(0, 0, 0), s=1.0):
     for m in out:
         m.scale(s).move(pos)
     return out
+
+
+# ------------------------------------------------------------ episode 20 (Тобықты) additions
+# Shyngystau range and its foothills (Ащысу–Шаған), south-west of Semey — stylised, not a precise outline
+SHYNGYSTAU_AREA = [(77.4, 49.0), (78.2, 49.55), (79.2, 49.75), (80.2, 49.6), (80.9, 49.2), (81.0, 48.6), (80.3, 48.2),
+                   (79.2, 48.15), (78.2, 48.35), (77.5, 48.6)]
+# Abai region (2022): stylised outline from Semey to the eastern shore of Balkhash, Alakol excluded
+ABAI_REGION_AREA = [(77.3, 50.6), (78.6, 51.2), (80.0, 51.3), (81.3, 50.8), (81.9, 50.0), (82.4, 49.1), (82.7, 48.2),
+                    (82.4, 47.3), (81.3, 46.7), (80.0, 46.55), (79.0, 46.8), (78.0, 47.3), (77.2, 48.2), (76.8, 49.3)]
+WOOD = (150, 98, 58)
+WOOD_D = (110, 70, 40)
+
+
+def mosque(pos=(0, 0, 0), s=1.0):
+    """Generic 19th-century steppe-town mosque (not a replica of a real building): rectangular hall with a
+    hipped roof, an octagonal drum with a small dome over the entrance, and a slender minaret with a crescent."""
+    P = [box(9.0, 0.5, 7.0, (206, 196, 178)).move((0, 0.25, 0)),
+         box(8.0, 3.4, 6.0, (232, 222, 200)).move((0, 2.2, 0)),
+         box(8.6, 0.35, 6.6, WOOD_D).move((0, 4.05, 0)),
+         box(7.0, 0.9, 5.0, (60, 120, 110)).move((0, 4.6, 0)),
+         box(5.0, 0.7, 3.0, (60, 120, 110)).move((0, 5.35, 0)),
+         box(1.6, 2.4, 0.25, WOOD).move((0, 1.7, 3.05)),
+         box(1.2, 2.0, 0.2, (60, 96, 140)).move((0, 1.55, 3.15))]
+    for x in (-2.8, -1.4, 1.4, 2.8):                     # window row with wooden frames
+        P.append(box(0.8, 1.3, 0.2, WOOD_D).move((x, 2.6, 3.02)))
+        P.append(box(0.6, 1.1, 0.2, (250, 216, 140)).move((x, 2.6, 3.08)))
+    # minaret rising from the roof ridge
+    P += [cylinder(0.85, 0.85, 3.0, (232, 222, 200), n=8).move((0, 5.7, 0)),
+          box(2.2, 0.25, 2.2, WOOD_D).move((0, 8.8, 0)),
+          cylinder(0.6, 0.55, 2.2, (232, 222, 200), n=8).move((0, 8.9, 0)),
+          cylinder(0.7, 0.05, 2.0, (60, 120, 110), n=8).move((0, 11.1, 0)),
+          rod((0, 13.0, 0), (0, 13.9, 0), 0.06, GOLD, n=6),
+          sphere(0.16, GOLD, 8, 6).move((0, 13.2, 0)),
+          box(0.12, 0.55, 0.06, GOLD).move((0.12, 14.1, 0)),
+          box(0.12, 0.55, 0.06, GOLD).move((-0.12, 14.1, 0))]
+    for p in P:
+        p.scale(s).move(pos)
+    return P
